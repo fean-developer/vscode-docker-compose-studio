@@ -30,6 +30,7 @@ export async function activate(context: vscode.ExtensionContext) {
   const statusProvider = new StatusProvider(dockerService);
   const logProvider = new LogProvider(dockerService);
   const webviewProvider = new WebviewProvider(context.extensionUri);
+  let activeComposeFile: string | undefined;
 
   // Scan for compose files
   if (config.autoDetectFiles) {
@@ -39,6 +40,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
   // Start polling if files found
   const files = fileDetector.getFiles();
+  activeComposeFile = files[0];
   if (files.length > 0) {
     statusProvider.startPolling(files[0], config.pollingInterval);
   }
@@ -76,7 +78,20 @@ export async function activate(context: vscode.ExtensionContext) {
   // --- Webview message handling ---
   function getActiveFile(): string | undefined {
     const detected = fileDetector.getFiles();
-    return detected.length > 0 ? detected[0] : undefined;
+    if (activeComposeFile && detected.includes(activeComposeFile)) {
+      return activeComposeFile;
+    }
+    activeComposeFile = detected[0];
+    return activeComposeFile;
+  }
+
+  function readComposeDocument(file: string) {
+    const content = fs.readFileSync(file, 'utf-8');
+    return { content, document: yamlService.parse(content) };
+  }
+
+  function writeComposeDocument(file: string, document: ReturnType<typeof yamlService.parse>) {
+    fs.writeFileSync(file, yamlService.stringify(document), 'utf-8');
   }
 
   function sendComposeUpdate() {
@@ -89,7 +104,7 @@ export async function activate(context: vscode.ExtensionContext) {
       const doc = yamlService.parse(content);
       webviewProvider.postMessage({
         command: TO_WEBVIEW.COMPOSE_UPDATE,
-        payload: { document: doc, activeFile: file },
+        payload: { document: doc, activeFile: file, rawYaml: content },
       });
     } catch {
       // File read error — skip
@@ -261,6 +276,7 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.COMPOSE_FILE_SELECT: {
           const selectedFile = payload.file;
           if (selectedFile) {
+            activeComposeFile = selectedFile;
             statusProvider.startPolling(selectedFile, getConfig().pollingInterval);
             sendComposeUpdate();
           }
@@ -334,33 +350,100 @@ export async function activate(context: vscode.ExtensionContext) {
         // --- Service CRUD ---
         case FROM_WEBVIEW.SERVICE_ADD: {
           if (!file) { break; }
-          const content = fs.readFileSync(file, 'utf-8');
           const { name, ...definition } = payload;
           if (name) {
-            const updated = yamlService.addService(content, name, definition);
-            fs.writeFileSync(file, updated, 'utf-8');
+            const { document } = readComposeDocument(file);
+            const updated = yamlService.addService(document, { name, ...definition });
+            writeComposeDocument(file, updated);
             sendComposeUpdate();
           }
           break;
         }
         case FROM_WEBVIEW.SERVICE_UPDATE: {
           if (!file) { break; }
-          const content = fs.readFileSync(file, 'utf-8');
           const { name, changes } = payload;
           if (name && changes) {
-            const updated = yamlService.updateService(content, name, changes);
-            fs.writeFileSync(file, updated, 'utf-8');
+            const { document } = readComposeDocument(file);
+            const updated = yamlService.updateService(document, name, changes);
+            writeComposeDocument(file, updated);
             sendComposeUpdate();
           }
           break;
         }
         case FROM_WEBVIEW.SERVICE_REMOVE: {
           if (!file) { break; }
-          const content = fs.readFileSync(file, 'utf-8');
           const { name } = payload;
           if (name) {
-            const updated = yamlService.removeService(content, name);
-            fs.writeFileSync(file, updated, 'utf-8');
+            const { document } = readComposeDocument(file);
+            const updated = yamlService.removeService(document, name);
+            writeComposeDocument(file, updated);
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_RAW_SAVE: {
+          if (!file) { break; }
+          if (typeof payload.rawYaml === 'string') {
+            yamlService.validate(payload.rawYaml);
+            fs.writeFileSync(file, payload.rawYaml, 'utf-8');
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_NETWORK_ADD: {
+          if (!file) { break; }
+          const { name, driver, external } = payload;
+          if (name) {
+            const { document } = readComposeDocument(file);
+            document.networks = {
+              ...(document.networks ?? {}),
+              [name]: {
+                ...(driver ? { driver } : {}),
+                ...(external !== undefined ? { external: Boolean(external) } : {}),
+              },
+            };
+            writeComposeDocument(file, document);
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_NETWORK_REMOVE: {
+          if (!file) { break; }
+          const { name } = payload;
+          if (name) {
+            const { document } = readComposeDocument(file);
+            const { [name]: _removed, ...remaining } = document.networks ?? {};
+            document.networks = remaining;
+            writeComposeDocument(file, document);
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_VOLUME_ADD: {
+          if (!file) { break; }
+          const { name, driver, external } = payload;
+          if (name) {
+            const { document } = readComposeDocument(file);
+            document.volumes = {
+              ...(document.volumes ?? {}),
+              [name]: {
+                ...(driver ? { driver } : {}),
+                ...(external !== undefined ? { external: Boolean(external) } : {}),
+              },
+            };
+            writeComposeDocument(file, document);
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_VOLUME_REMOVE: {
+          if (!file) { break; }
+          const { name } = payload;
+          if (name) {
+            const { document } = readComposeDocument(file);
+            const { [name]: _removed, ...remaining } = document.volumes ?? {};
+            document.volumes = remaining;
+            writeComposeDocument(file, document);
             sendComposeUpdate();
           }
           break;

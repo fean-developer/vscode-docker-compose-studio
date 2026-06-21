@@ -14,6 +14,11 @@ export const FROM_WEBVIEW = {
   SERVICE_ADD: 'service:add',
   SERVICE_UPDATE: 'service:update',
   SERVICE_REMOVE: 'service:remove',
+  COMPOSE_RAW_SAVE: 'compose:raw:save',
+  COMPOSE_NETWORK_ADD: 'compose:network:add',
+  COMPOSE_NETWORK_REMOVE: 'compose:network:remove',
+  COMPOSE_VOLUME_ADD: 'compose:volume:add',
+  COMPOSE_VOLUME_REMOVE: 'compose:volume:remove',
   // Data requests
   COMPOSE_GET: 'compose:get',
   STATUS_GET: 'status:get',

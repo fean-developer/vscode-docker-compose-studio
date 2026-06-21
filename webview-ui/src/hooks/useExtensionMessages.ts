@@ -13,6 +13,8 @@ export function useExtensionMessages() {
   const { onMessage } = useVsCode();
   const setContainers = useContainerStore((s) => s.setContainers);
   const setDocument = useComposeStore((s) => s.setDocument);
+  const setActiveFile = useComposeStore((s) => s.setActiveFile);
+  const setRawYaml = useComposeStore((s) => s.setRawYaml);
   const setOperationInProgress = useComposeStore((s) => s.setOperationInProgress);
   const addLogEntry = useLogStore((s) => s.addEntry);
   const setLogEntries = useLogStore((s) => s.setEntries);
@@ -30,7 +32,13 @@ export function useExtensionMessages() {
           setContainers(msg.payload as any);
           break;
         case 'compose:update':
-          setDocument(msg.payload as any);
+          if ((msg.payload as any)?.document) {
+            setDocument((msg.payload as any).document);
+            setActiveFile((msg.payload as any).activeFile ?? null);
+            setRawYaml((msg.payload as any).rawYaml ?? '');
+          } else {
+            setDocument(msg.payload as any);
+          }
           break;
         case 'log:line':
           addLogEntry(msg.payload as any);
@@ -65,5 +73,5 @@ export function useExtensionMessages() {
       }
     });
   }, [onMessage, setContainers, setDocument, addLogEntry, setLogEntries, setOperationInProgress,
-      setSystemInfo, setDashContainers, setImages, setNetworks, setVolumes, setComposeFiles]);
+      setSystemInfo, setDashContainers, setImages, setNetworks, setVolumes, setComposeFiles, setActiveFile, setRawYaml]);
 }

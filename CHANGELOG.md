@@ -10,6 +10,12 @@
 - Networks page with list and remove
 - Volumes page with list and remove
 - Compose Manager with sub-tabs: Topology, Services, Logs, Builder
+- Compose Manager expanded with Overview, Variables, Resources, YAML, Logs, Builder, Services and Topology tabs
+- Raw compose YAML viewer/editor with save-to-file support
+- Compose variables view listing service environment, env_file, and `${VAR}` interpolations
+- Compose resources manager for top-level networks and volumes
+- Compose file selector with real active-file tracking
+- Top-level compose network/volume add/remove commands
 - Topology view showing service cards with status, ports, networks, depends_on
 - Sidebar navigation with modern dark-theme design (Lucide icons)
 - Settings page with UI for all extension configuration
@@ -20,13 +26,14 @@
 - Compose file selector with auto-detect and manual selection
 - New message protocol for dashboard, containers, images, networks, volumes
 - Dashboard store (Zustand) for Docker system state
-- Modern color palette: cyan, green, purple, orange, red accents on dark background
+- Material Design UI mapped to VS Code theme variables (auto light/dark)
 
 ### Changed
 - Complete UI redesign from tab-based to sidebar navigation layout
 - Upgraded from VS Code theme colors to custom dark-theme palette
 - WebviewProvider now sends full dashboard data on panel open
 - Extension.ts handles 30+ message types (up from 15)
+- Compose service CRUD now writes parsed ComposeDocument back to YAML correctly
 
 ## [0.1.0] - 2025-07-11
 

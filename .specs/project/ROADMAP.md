@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current Milestone:** Milestone 2 — Dashboard & Full Docker Management
-**Status:** In Progress
+**Status:** Complete
 
 ---
 
@@ -23,50 +23,56 @@
 
 ---
 
-## Milestone 2: Dashboard & Full Docker Management 🚧 IN PROGRESS
+## Milestone 2: Dashboard & Full Docker Management ✅ COMPLETE
 
 **Goal:** Transformar a extensão em um dashboard Docker completo com interface moderna, gerenciamento de containers/imagens/redes/volumes e topologia visual.
 
 ### Features
 
-**Modern Dashboard UI** - IN PROGRESS
+**Modern Dashboard UI** - COMPLETE
 
 - Layout sidebar + main content (estilo painel de controle)
 - Node Info card (hostname, Docker version, OS, CPUs, memory)
 - Summary cards: containers, imagens, volumes, redes com contagens
-- Design dark-theme moderno com cores cyan/green/purple
+- Design Material integrado ao tema do VS Code
 
-**Containers Management** - PLANNED
+**Containers Management** - COMPLETE
 
 - Lista interativa de todos os containers Docker
 - Ações por container: start, stop, restart, remove
 - Detalhes expandíveis: ports, image, status, uptime
 - Streaming de logs por container
 
-**Images Management** - PLANNED
+**Images Management** - COMPLETE
 
 - Lista de imagens locais com tags, tamanho
 - Pull de nova imagem (nome + tag)
 - Remove imagem
 - Conexão a registries (Docker Hub, ACR, ECR, private)
 
-**Networks Management** - PLANNED
+**Networks Management** - COMPLETE
 
 - Lista de redes Docker
 - Detalhes: driver, scope, containers conectados
 
-**Volumes Management** - PLANNED
+**Volumes Management** - COMPLETE
 
 - Lista de volumes Docker
 - Detalhes: driver, mountpoint
 
-**Compose Topology** - PLANNED
+**Compose Manager** - COMPLETE
 
 - Visualização topológica de services
 - Dependências (depends_on) e networks
 - Ações rápidas por service
+- Seletor real de compose file ativo
+- Visão geral do compose selecionado
+- Visualização e edição do YAML bruto
+- Listagem e adição de variáveis de ambiente por service
+- Detecção de env_file e interpolação `${VAR}`
+- Gerenciamento de top-level networks e volumes no compose
 
-**Settings Page** - PLANNED
+**Settings Page** - COMPLETE
 
 - Configuração de compose command
 - Registry configuration

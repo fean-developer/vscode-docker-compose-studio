@@ -1,6 +1,6 @@
 # Docker Compose Studio
 
-**Vision:** Uma extensão VS Code de nível profissional que oferece um dashboard Docker completo — containers, imagens, redes, volumes e compose — com interface moderna estilo painel de controle, interatividade total, auto-detecção de compose files e suporte a registries.
+**Vision:** Uma extensão VS Code de nível profissional que oferece gerenciamento visual completo de Docker Compose e Docker local — services, variáveis, YAML, networks, volumes, containers, imagens e registries — com interface Material integrada ao tema do VS Code.
 
 **For:** Desenvolvedores e engenheiros DevOps que trabalham com Docker e Docker Compose.
 
@@ -11,9 +11,9 @@
 - Dashboard Docker completo com Node Info, containers, imagens, redes e volumes
 - Gerenciamento interativo de containers (start, stop, restart, remove, logs, exec)
 - Gerenciamento de imagens com pull, remove e conexão a registries (Docker Hub, ACR, ECR, etc.)
-- Visualização topológica de compose stacks (services, networks, dependencies)
+- Gerenciamento completo de compose stacks (services, YAML bruto, variáveis, networks, volumes, topologia)
 - Auto-detecção de compose files com seleção de repositório/diretório
-- Interface moderna dark-theme com sidebar navegável e cards informativos
+- Interface Material integrada ao tema atual do VS Code
 - Sincronização bidirecional YAML ↔ UI em tempo real
 
 ## Tech Stack
@@ -44,7 +44,7 @@
 - Images page: lista de imagens, pull de novas imagens, conexão a registry
 - Networks page: lista de redes Docker
 - Volumes page: lista de volumes Docker
-- Compose page: topologia de services, builder visual, YAML editor
+- Compose page: seleção de arquivo ativo, overview, topologia, services, variáveis/env_file/interpolação, networks, volumes, YAML editor, logs e builder visual
 - Settings page: compose command, polling, auto-detect, registry config
 - Auto-detecção de compose files no workspace
 - YAML intelligence (autocomplete + diagnostics)
@@ -67,6 +67,6 @@
 
 - Technical: Deve funcionar com Docker Engine local (Docker Desktop ou Docker CE)
 - Technical: Compatível com VS Code 1.85+
-- Technical: Webview segue design moderno dark-theme (não VS Code default)
+- Technical: Webview segue estilo Material e respeita variáveis de tema do VS Code
 - Performance: Extensão não pode degradar performance do editor
 - Resources: Single developer (Felipe)
