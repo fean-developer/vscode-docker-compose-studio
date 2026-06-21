@@ -128,6 +128,9 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.CONTAINERS_LIST: {
           const all = await dockerService.listAllContainers();
           webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
+          if (all.length === 0) {
+            console.log('[Docker Studio] containers:list returned 0 containers');
+          }
           break;
         }
         case FROM_WEBVIEW.CONTAINER_START: {
@@ -356,29 +359,31 @@ export async function activate(context: vscode.ExtensionContext) {
   // Open panel command
   const openPanelCmd = vscode.commands.registerCommand('dockerComposeStudio.openPanel', async () => {
     webviewProvider.createOrShowPanel();
-    // Send initial dashboard data
-    try {
-      const [sysInfo, allContainers, imgs, nets, vols] = await Promise.all([
-        dockerService.getSystemInfo(),
-        dockerService.listAllContainers(),
-        dockerService.listImages(),
-        dockerService.listNetworks(),
-        dockerService.listVolumes(),
-      ]);
-      webviewProvider.postMessage({ command: TO_WEBVIEW.SYSTEM_INFO_UPDATE, payload: sysInfo });
-      webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: allContainers });
-      webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
-      webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
-      webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
-      webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: fileDetector.getFiles() });
-    } catch {
-      // ignore init errors
-    }
-    sendComposeUpdate();
-    webviewProvider.postMessage({
-      command: TO_WEBVIEW.CONTAINERS_UPDATE,
-      payload: statusProvider.getContainers(),
-    });
+    // Delay initial data push to allow the webview to load and register message handlers
+    setTimeout(async () => {
+      try {
+        const [sysInfo, allContainers, imgs, nets, vols] = await Promise.all([
+          dockerService.getSystemInfo(),
+          dockerService.listAllContainers(),
+          dockerService.listImages(),
+          dockerService.listNetworks(),
+          dockerService.listVolumes(),
+        ]);
+        webviewProvider.postMessage({ command: TO_WEBVIEW.SYSTEM_INFO_UPDATE, payload: sysInfo });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: allContainers });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: fileDetector.getFiles() });
+      } catch {
+        // ignore init errors
+      }
+      sendComposeUpdate();
+      webviewProvider.postMessage({
+        command: TO_WEBVIEW.CONTAINERS_UPDATE,
+        payload: statusProvider.getContainers(),
+      });
+    }, 500);
   });
 
   // Register disposables

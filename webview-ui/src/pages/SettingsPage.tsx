@@ -12,7 +12,7 @@ export function SettingsPage() {
 
   return (
     <div className="p-6 space-y-6 max-w-2xl">
-      <h1 className="text-lg font-bold text-text-primary">Configurações</h1>
+      <h1 className="text-lg font-semibold text-text-primary">Configurações</h1>
 
       <Section title="Docker">
         <Field label="Compose Command" hint="Comando para executar Docker Compose">
@@ -49,7 +49,7 @@ export function SettingsPage() {
               type="checkbox"
               checked={autoDetect}
               onChange={(e) => setAutoDetect(e.target.checked)}
-              className="w-4 h-4 rounded accent-accent-cyan"
+              className="w-4 h-4 rounded"
             />
             <span className="text-sm text-text-secondary">Ativado</span>
           </label>
@@ -79,7 +79,7 @@ export function SettingsPage() {
               registryUrl,
             });
           }}
-          className="px-4 py-2 text-sm rounded-md bg-accent-cyan text-panel-bg font-medium hover:bg-accent-cyan/90 transition-colors flex items-center gap-2"
+          className="btn-primary flex items-center gap-2"
         >
           <Save className="w-4 h-4" />
           Salvar Configurações
@@ -91,8 +91,8 @@ export function SettingsPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-panel-border bg-panel-card p-5 space-y-4">
-      <h2 className="text-sm font-bold text-accent-cyan uppercase tracking-wider">{title}</h2>
+    <section className="card space-y-4">
+      <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
       {children}
     </section>
   );

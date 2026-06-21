@@ -19,20 +19,20 @@ export function VolumesPage() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-bold text-text-primary">Volumes</h1>
+        <h1 className="text-lg font-semibold text-text-primary">Volumes</h1>
         <button
           onClick={() => postMessage('volumes:list')}
-          className="p-2 rounded-md hover:bg-panel-card-hover text-text-secondary hover:text-accent-cyan transition-colors"
+          className="p-2 rounded-md hover:bg-panel-card-hover text-text-secondary hover:text-text-primary transition-colors"
           title="Atualizar"
         >
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="rounded-lg border border-panel-border bg-panel-card overflow-hidden">
+      <div className="card p-0 overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-text-muted text-left text-xs uppercase tracking-wider bg-panel-bg/50">
+            <tr className="text-text-muted text-left text-xs uppercase tracking-wider border-b border-panel-border">
               <th className="px-4 py-3">Nome</th>
               <th className="px-4 py-3">Driver</th>
               <th className="px-4 py-3">Mountpoint</th>
@@ -48,7 +48,7 @@ export function VolumesPage() {
               </tr>
             ) : (
               volumes.map((vol) => (
-                <tr key={vol.name} className="border-t border-panel-border/50 hover:bg-panel-card-hover transition-colors">
+                <tr key={vol.name} className="border-t border-panel-border hover:bg-panel-card-hover transition-colors">
                   <td className="px-4 py-3 font-medium text-text-primary font-mono text-xs">{vol.name}</td>
                   <td className="px-4 py-3">
                     <span className="px-2 py-0.5 rounded text-xs bg-accent-green/10 text-accent-green">{vol.driver}</span>
@@ -57,7 +57,7 @@ export function VolumesPage() {
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => handleRemove(vol.name)}
-                      className="p-1.5 rounded hover:bg-panel-bg/80 text-accent-red transition-colors"
+                      className="p-1.5 rounded-md hover:bg-panel-card text-accent-red transition-colors"
                       title="Remover volume"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -26,9 +26,9 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
       {/* Logo */}
       <div className="px-4 py-4 border-b border-panel-border">
         <div className="flex items-center gap-2">
-          <Layers className="w-5 h-5 text-accent-cyan" />
-          <span className="text-sm font-bold tracking-wide text-accent-cyan">
-            DOCKER STUDIO
+          <Layers className="w-5 h-5 text-accent-blue" />
+          <span className="text-sm font-semibold tracking-wide text-text-primary">
+            Docker Studio
           </span>
         </div>
       </div>
@@ -47,20 +47,20 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
             <div key={item.id}>
               {showSection && (
                 <div className="px-4 pt-5 pb-1">
-                  <span className="text-[10px] font-bold tracking-widest text-accent-purple uppercase">
+                  <span className="text-[10px] font-semibold tracking-widest text-text-muted uppercase">
                     {item.section}
                   </span>
                 </div>
               )}
               <button
                 onClick={() => onNavigate(item.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-all duration-150 ${
+                className={`w-full flex items-center gap-3 px-4 py-2 text-sm transition-all duration-150 rounded-r-md ${
                   isActive
-                    ? 'bg-sidebar-active text-accent-cyan border-l-2 border-accent-cyan'
+                    ? 'bg-sidebar-active text-text-primary font-medium border-l-2 border-accent-blue'
                     : 'text-text-secondary hover:bg-sidebar-hover hover:text-text-primary border-l-2 border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-accent-cyan' : ''}`} />
+                <Icon className="w-4 h-4" />
                 {item.label}
               </button>
             </div>

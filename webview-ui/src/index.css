@@ -5,41 +5,60 @@
 body {
   margin: 0;
   padding: 0;
-  background-color: #0d1117;
-  color: #e6edf3;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
-  font-size: 13px;
+  background-color: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Scrollbar styling */
+/* Material Design elevation through scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #30363d;
-  border-radius: 3px;
+  background: var(--vscode-scrollbarSlider-background);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
+  background: var(--vscode-scrollbarSlider-hoverBackground);
 }
 
 @layer components {
   .input-field {
     @apply w-full px-3 py-2 text-sm rounded-md;
-    background-color: #0d1117;
-    color: #e6edf3;
-    border: 1px solid #30363d;
+    background-color: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
   }
   .input-field:focus {
     outline: none;
-    border-color: #00e5ff;
+    border-color: var(--vscode-focusBorder);
+    box-shadow: 0 0 0 1px var(--vscode-focusBorder);
   }
   .input-field::placeholder {
-    color: #484f58;
+    color: var(--vscode-input-placeholderForeground);
+  }
+
+  .btn-primary {
+    @apply px-4 py-2 text-sm font-medium rounded-md transition-all duration-150;
+    background-color: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+  }
+  .btn-primary:hover {
+    background-color: var(--vscode-button-hoverBackground);
+  }
+
+  .card {
+    @apply rounded-lg p-5;
+    background-color: var(--vscode-sideBar-background);
+    border: 1px solid var(--vscode-panel-border, var(--vscode-widget-border));
+  }
+  .card:hover {
+    background-color: var(--vscode-list-hoverBackground);
   }
 }

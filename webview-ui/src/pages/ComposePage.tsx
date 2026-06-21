@@ -37,8 +37,8 @@ export function ComposePage() {
       {/* Header */}
       <div className="px-6 pt-6 pb-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-bold text-text-primary flex items-center gap-2">
-            <Layers className="w-5 h-5 text-accent-purple" />
+          <h1 className="text-lg font-semibold text-text-primary flex items-center gap-2">
+            <Layers className="w-5 h-5 text-accent-blue" />
             Compose Manager
           </h1>
           <div className="flex items-center gap-2">
@@ -47,7 +47,7 @@ export function ComposePage() {
               <select
                 value={activeFile || ''}
                 onChange={(e) => handleFileSelect(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-md bg-panel-card border border-panel-border text-text-primary focus:outline-none focus:border-accent-cyan"
+                className="input-field w-auto text-xs py-1.5"
               >
                 {composeFiles.map((f) => (
                   <option key={f} value={f}>{f.split('/').pop()}</option>
@@ -59,18 +59,18 @@ export function ComposePage() {
 
         {/* Stack Actions */}
         <div className="flex items-center gap-2">
-          <StackBtn icon={<Play className="w-3.5 h-3.5" />} label="Start" color="accent-green"
+          <StackBtn icon={<Play className="w-3.5 h-3.5" />} label="Start" variant="green"
             onClick={() => postMessage('stack:start')} disabled={!!operationInProgress} />
-          <StackBtn icon={<Square className="w-3.5 h-3.5" />} label="Stop" color="accent-orange"
+          <StackBtn icon={<Square className="w-3.5 h-3.5" />} label="Stop" variant="orange"
             onClick={() => postMessage('stack:stop')} disabled={!!operationInProgress} />
-          <StackBtn icon={<ArrowDown className="w-3.5 h-3.5" />} label="Down" color="accent-red"
+          <StackBtn icon={<ArrowDown className="w-3.5 h-3.5" />} label="Down" variant="red"
             onClick={() => postMessage('stack:down')} disabled={!!operationInProgress} />
-          <StackBtn icon={<RotateCcw className="w-3.5 h-3.5" />} label="Restart" color="accent-blue"
+          <StackBtn icon={<RotateCcw className="w-3.5 h-3.5" />} label="Restart" variant="blue"
             onClick={() => postMessage('stack:restart')} disabled={!!operationInProgress} />
-          <StackBtn icon={<Hammer className="w-3.5 h-3.5" />} label="Build" color="accent-purple"
+          <StackBtn icon={<Hammer className="w-3.5 h-3.5" />} label="Build" variant="purple"
             onClick={() => postMessage('stack:build')} disabled={!!operationInProgress} />
           {operationInProgress && (
-            <span className="ml-2 text-xs text-accent-cyan animate-pulse">
+            <span className="ml-2 text-xs text-text-secondary animate-pulse">
               {operationInProgress}...
             </span>
           )}
@@ -84,7 +84,7 @@ export function ComposePage() {
               onClick={() => setSubTab(tab)}
               className={`px-3 py-2 text-xs font-medium capitalize transition-colors ${
                 subTab === tab
-                  ? 'text-accent-cyan border-b-2 border-accent-cyan'
+                  ? 'text-text-primary border-b-2 border-accent-blue'
                   : 'text-text-muted hover:text-text-secondary'
               }`}
             >
@@ -128,8 +128,8 @@ function TopologyView({ services, containers }: { services: Record<string, Servi
   };
 
   const stateColors: Record<string, string> = {
-    running: 'border-accent-green shadow-accent-green/20',
-    stopped: 'border-text-muted',
+    running: 'border-accent-green',
+    stopped: 'border-panel-border',
     exited: 'border-accent-red',
     unhealthy: 'border-accent-orange',
     restarting: 'border-accent-blue',
@@ -145,16 +145,16 @@ function TopologyView({ services, containers }: { services: Record<string, Servi
           return (
             <div
               key={name}
-              className={`rounded-lg border-2 ${stateColors[status] || 'border-panel-border'} bg-panel-card p-4 transition-all hover:bg-panel-card-hover`}
+              className={`card border-l-4 ${stateColors[status] || 'border-panel-border'}`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-bold text-text-primary text-sm">{name}</span>
+                <span className="font-medium text-text-primary text-sm">{name}</span>
                 <span className={`w-2.5 h-2.5 rounded-full ${status === 'running' ? 'bg-accent-green animate-pulse' : 'bg-text-muted'}`} />
               </div>
               <div className="space-y-1 text-xs text-text-secondary">
                 <div className="font-mono">{def.image || 'build'}</div>
                 {def.ports && def.ports.length > 0 && (
-                  <div className="text-accent-cyan">Ports: {def.ports.join(', ')}</div>
+                  <div className="text-text-primary">Ports: {def.ports.join(', ')}</div>
                 )}
                 {networks.length > 0 && (
                   <div className="flex items-center gap-1 text-accent-purple">
@@ -184,7 +184,7 @@ function ServicesView({ services, containers, postMessage }: { services: Record<
         const container = containers.find((c) => c.service === name);
         const isExpanded = expanded === name;
         return (
-          <div key={name} className="rounded-lg border border-panel-border bg-panel-card overflow-hidden">
+          <div key={name} className="card p-0 overflow-hidden">
             <button
               onClick={() => setExpanded(isExpanded ? null : name)}
               className="w-full flex items-center justify-between px-4 py-3 hover:bg-panel-card-hover transition-colors"
@@ -197,7 +197,7 @@ function ServicesView({ services, containers, postMessage }: { services: Record<
               <ChevronDown className={`w-4 h-4 text-text-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
             </button>
             {isExpanded && (
-              <div className="px-4 pb-4 border-t border-panel-border/50 space-y-3">
+              <div className="px-4 pb-4 border-t border-panel-border space-y-3">
                 <div className="grid grid-cols-2 gap-2 text-xs pt-3">
                   {def.image && <Detail label="Image" value={def.image} />}
                   {container?.uptime && <Detail label="Uptime" value={container.uptime} />}
@@ -206,10 +206,10 @@ function ServicesView({ services, containers, postMessage }: { services: Record<
                   {def.volumes?.length && <Detail label="Volumes" value={def.volumes.join(', ')} />}
                 </div>
                 <div className="flex gap-1 pt-1">
-                  <SmallBtn label="Start" color="text-accent-green" onClick={() => postMessage('stack:start', { services: [name] })} />
-                  <SmallBtn label="Stop" color="text-accent-orange" onClick={() => postMessage('stack:stop', { services: [name] })} />
-                  <SmallBtn label="Restart" color="text-accent-blue" onClick={() => postMessage('stack:restart', { services: [name] })} />
-                  <SmallBtn label="Logs" color="text-accent-cyan" onClick={() => postMessage('logs:start', { service: name })} />
+                  <SmallBtn label="Start" variant="green" onClick={() => postMessage('stack:start', { services: [name] })} />
+                  <SmallBtn label="Stop" variant="orange" onClick={() => postMessage('stack:stop', { services: [name] })} />
+                  <SmallBtn label="Restart" variant="blue" onClick={() => postMessage('stack:restart', { services: [name] })} />
+                  <SmallBtn label="Logs" variant="default" onClick={() => postMessage('logs:start', { service: name })} />
                 </div>
               </div>
             )}
@@ -229,9 +229,15 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SmallBtn({ label, color, onClick }: { label: string; color: string; onClick: () => void }) {
+function SmallBtn({ label, variant, onClick }: { label: string; variant: 'green' | 'orange' | 'blue' | 'default'; onClick: () => void }) {
+  const styles: Record<string, string> = {
+    green: 'text-accent-green',
+    orange: 'text-accent-orange',
+    blue: 'text-accent-blue',
+    default: 'text-text-secondary',
+  };
   return (
-    <button onClick={onClick} className={`px-2.5 py-1 rounded text-xs ${color} bg-panel-bg hover:bg-panel-card-hover transition-colors`}>
+    <button onClick={onClick} className={`px-2.5 py-1 rounded-md text-xs ${styles[variant]} hover:bg-panel-card-hover border border-panel-border transition-colors`}>
       {label}
     </button>
   );
@@ -263,7 +269,7 @@ function LogsView({ serviceNames, postMessage }: { serviceNames: string[]; postM
         <select
           value={activeService || ''}
           onChange={(e) => handleServiceChange(e.target.value)}
-          className="px-3 py-1.5 text-xs rounded-md bg-panel-card border border-panel-border text-text-primary focus:outline-none focus:border-accent-cyan"
+          className="input-field w-auto text-xs py-1.5"
         >
           <option value="">Selecionar serviço...</option>
           {serviceNames.map((s) => (
@@ -275,9 +281,9 @@ function LogsView({ serviceNames, postMessage }: { serviceNames: string[]; postM
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filtrar logs..."
-          className="flex-1 px-3 py-1.5 text-xs rounded-md bg-panel-card border border-panel-border text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-cyan"
+          className="input-field flex-1 text-xs py-1.5"
         />
-        <button onClick={clearEntries} className="px-3 py-1.5 text-xs rounded-md text-text-muted hover:text-text-primary hover:bg-panel-card-hover transition-colors">
+        <button onClick={clearEntries} className="px-3 py-1.5 text-xs rounded-md text-text-muted hover:text-text-primary hover:bg-panel-card-hover border border-panel-border transition-colors">
           Limpar
         </button>
       </div>
@@ -356,22 +362,22 @@ function BuilderView({ services, postMessage }: { services: Record<string, Servi
         <span className="text-sm text-text-secondary">{Object.keys(services).length} serviços</span>
         <button
           onClick={() => setAdding(true)}
-          className="px-3 py-1.5 text-xs rounded-md bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/30 hover:bg-accent-cyan/20 transition-colors flex items-center gap-1.5"
+          className="btn-primary text-xs py-1.5 flex items-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" /> Adicionar
         </button>
       </div>
       {Object.entries(services).map(([name, def]) => (
-        <div key={name} className="flex items-center justify-between px-4 py-3 rounded-lg border border-panel-border bg-panel-card hover:bg-panel-card-hover transition-colors">
+        <div key={name} className="flex items-center justify-between px-4 py-3 card">
           <div>
             <span className="font-medium text-text-primary text-sm">{name}</span>
             <span className="ml-2 text-xs text-text-muted font-mono">{def.image || 'build'}</span>
           </div>
           <div className="flex gap-1">
-            <button onClick={() => setEditing(name)} className="p-1.5 rounded hover:bg-panel-bg text-accent-cyan transition-colors">
+            <button onClick={() => setEditing(name)} className="p-1.5 rounded-md hover:bg-panel-card-hover text-accent-blue transition-colors">
               <Edit className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => postMessage('service:remove', { name })} className="p-1.5 rounded hover:bg-panel-bg text-accent-red transition-colors">
+            <button onClick={() => postMessage('service:remove', { name })} className="p-1.5 rounded-md hover:bg-panel-card-hover text-accent-red transition-colors">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -381,15 +387,22 @@ function BuilderView({ services, postMessage }: { services: Record<string, Servi
   );
 }
 
-function StackBtn({ icon, label, color, onClick, disabled }: {
-  icon: React.ReactNode; label: string; color: string;
+function StackBtn({ icon, label, variant, onClick, disabled }: {
+  icon: React.ReactNode; label: string; variant: 'green' | 'orange' | 'red' | 'blue' | 'purple';
   onClick: () => void; disabled?: boolean;
 }) {
+  const styles: Record<string, string> = {
+    green: 'text-accent-green border-accent-green/30',
+    orange: 'text-accent-orange border-accent-orange/30',
+    red: 'text-accent-red border-accent-red/30',
+    blue: 'text-accent-blue border-accent-blue/30',
+    purple: 'text-accent-purple border-accent-purple/30',
+  };
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`px-3 py-1.5 text-xs rounded-md bg-${color}/10 text-${color} border border-${color}/30 hover:bg-${color}/20 transition-colors disabled:opacity-30 flex items-center gap-1.5`}
+      className={`px-3 py-1.5 text-xs rounded-md border ${styles[variant]} hover:bg-panel-card-hover transition-colors disabled:opacity-30 flex items-center gap-1.5`}
     >
       {icon}
       {label}

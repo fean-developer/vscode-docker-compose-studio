@@ -17,9 +17,12 @@ function App() {
   const { postMessage } = useVsCode();
   useExtensionMessages();
 
-  // Request dashboard data on mount
+  // Request dashboard data on mount with a small delay to ensure message handlers are registered
   useEffect(() => {
-    postMessage('dashboard:get');
+    const timer = setTimeout(() => {
+      postMessage('dashboard:get');
+    }, 100);
+    return () => clearTimeout(timer);
   }, [postMessage]);
 
   return (
