@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Play, Square, RotateCcw, Trash2, ScrollText, RefreshCw } from 'lucide-react';
 import { useDashboardStore } from '../stores/dashboardStore';
+import { useLogStore } from '../stores/logStore';
 import { useVsCode } from '../hooks/useVsCode';
+import { LogViewer } from '../components/LogViewer';
 import type { DockerContainer } from '../types';
 
 export function ContainersPage() {
   const { postMessage } = useVsCode();
   const containers = useDashboardStore((s) => s.containers);
+  const logEntries = useLogStore((s) => s.entries);
+  const logFilter = useLogStore((s) => s.filter);
+  const setLogFilter = useLogStore((s) => s.setFilter);
+  const clearLogEntries = useLogStore((s) => s.clearEntries);
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [logsContainer, setLogsContainer] = useState<DockerContainer | null>(null);
 
   useEffect(() => {
     postMessage('containers:list');
@@ -33,6 +40,12 @@ export function ContainersPage() {
       postMessage('containers:list');
       setBusy(null);
     }, 1500);
+  };
+
+  const showLogs = (container: DockerContainer) => {
+    setLogsContainer(container);
+    clearLogEntries();
+    postMessage('container:logs', { containerId: container.id });
   };
 
   const stateColors: Record<string, string> = {
@@ -116,7 +129,7 @@ export function ContainersPage() {
                       <ActionBtn icon={<RotateCcw className="w-3.5 h-3.5" />} title="Restart" color="text-accent-blue"
                         onClick={() => doAction('restart', c.id)} disabled={busy === c.id} />
                       <ActionBtn icon={<ScrollText className="w-3.5 h-3.5" />} title="Logs" color="text-text-secondary"
-                        onClick={() => postMessage('container:logs', { containerId: c.id })} disabled={busy === c.id} />
+                        onClick={() => showLogs(c)} disabled={busy === c.id} />
                       <ActionBtn icon={<Trash2 className="w-3.5 h-3.5" />} title="Remove" color="text-accent-red"
                         onClick={() => doAction('remove', c.id)} disabled={busy === c.id} />
                     </div>
@@ -127,6 +140,41 @@ export function ContainersPage() {
           </tbody>
         </table>
       </div>
+
+      {logsContainer && (
+        <section className="card space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Logs: {logsContainer.name}</h2>
+              <p className="text-xs text-text-muted font-mono">{logsContainer.id}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={logFilter}
+                onChange={(e) => setLogFilter(e.target.value)}
+                placeholder="Filtrar logs..."
+                className="input-field w-56"
+              />
+              <button
+                onClick={() => showLogs(logsContainer)}
+                className="px-3 py-1.5 text-xs rounded-md border border-panel-border text-text-secondary hover:bg-panel-card-hover"
+              >
+                Atualizar
+              </button>
+              <button
+                onClick={() => setLogsContainer(null)}
+                className="px-3 py-1.5 text-xs rounded-md border border-panel-border text-text-secondary hover:bg-panel-card-hover"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+          <div className="h-72 min-h-0">
+            <LogViewer entries={logEntries} filter={logFilter} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

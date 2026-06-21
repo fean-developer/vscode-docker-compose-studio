@@ -157,6 +157,32 @@ export async function activate(context: vscode.ExtensionContext) {
           webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
           break;
         }
+        case FROM_WEBVIEW.CONTAINER_LOGS: {
+          const containerId = payload.containerId;
+          if (!containerId) { break; }
+          const result = await dockerService.getContainerLogHistory(containerId, 300);
+          const entries = result.stdout
+            .split('\n')
+            .filter((line) => line.trim().length > 0)
+            .map((line) => {
+              const upper = line.toUpperCase();
+              const level = upper.includes('ERROR') || upper.includes('FATAL') || upper.includes('PANIC')
+                ? 'error'
+                : upper.includes('WARN')
+                  ? 'warn'
+                  : upper.includes('DEBUG') || upper.includes('TRACE')
+                    ? 'debug'
+                    : 'info';
+              return {
+                service: containerId,
+                timestamp: new Date().toISOString(),
+                message: line,
+                level,
+              };
+            });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.LOG_HISTORY, payload: entries });
+          break;
+        }
 
         // --- Images ---
         case FROM_WEBVIEW.IMAGES_LIST: {
@@ -202,6 +228,25 @@ export async function activate(context: vscode.ExtensionContext) {
           await dockerService.removeVolume(payload.volumeName);
           const vols = await dockerService.listVolumes();
           webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
+          break;
+        }
+
+        // --- Settings ---
+        case FROM_WEBVIEW.SETTINGS_SAVE: {
+          const settings = vscode.workspace.getConfiguration('dockerComposeStudio');
+          if (payload.composeCommand) {
+            await settings.update('composeCommand', payload.composeCommand, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.pollingInterval !== undefined) {
+            await settings.update('pollingInterval', payload.pollingInterval, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.logBufferSize !== undefined) {
+            await settings.update('logBufferSize', payload.logBufferSize, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.autoDetectFiles !== undefined) {
+            await settings.update('autoDetectFiles', payload.autoDetectFiles, vscode.ConfigurationTarget.Workspace);
+          }
+          vscode.window.showInformationMessage('Docker Compose Studio settings saved.');
           break;
         }
 

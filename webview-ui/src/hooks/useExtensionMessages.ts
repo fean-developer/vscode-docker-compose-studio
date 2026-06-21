@@ -36,7 +36,7 @@ export function useExtensionMessages() {
           addLogEntry(msg.payload as any);
           break;
         case 'log:history':
-          setLogEntries(msg.payload as any);
+          setLogEntries(Array.isArray(msg.payload) ? (msg.payload as any) : ((msg.payload as any)?.entries ?? []));
           break;
         case 'operation:start':
           setOperationInProgress(msg.payload as string);

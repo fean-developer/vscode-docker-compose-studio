@@ -34,6 +34,7 @@ export const FROM_WEBVIEW = {
   NETWORK_REMOVE: 'network:remove',
   VOLUMES_LIST: 'volumes:list',
   VOLUME_REMOVE: 'volume:remove',
+  SETTINGS_SAVE: 'settings:save',
   // Compose files
   COMPOSE_FILES_LIST: 'compose:files:list',
   COMPOSE_FILE_SELECT: 'compose:file:select',

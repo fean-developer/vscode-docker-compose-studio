@@ -82,10 +82,7 @@ export class DockerService {
     const cwd = path.dirname(file);
     const fileName = path.basename(file);
 
-    return spawn(cmd, [...baseArgs, '-f', fileName, 'logs', '-f', '--tail', String(tail), service], {
-      cwd,
-      shell: true,
-    });
+    return spawn(cmd, [...baseArgs, '-f', fileName, 'logs', '-f', '--tail', String(tail), service], { cwd });
   }
 
   async composeScale(file: string, service: string, replicas: number): Promise<CommandResult> {
@@ -101,7 +98,7 @@ export class DockerService {
       const fileName = path.basename(file);
       const fullArgs = [...baseArgs, '-f', fileName, ...args];
 
-      const child = spawn(cmd, fullArgs, { cwd, shell: true });
+      const child = spawn(cmd, fullArgs, { cwd });
 
       let stdout = '';
       let stderr = '';
@@ -407,15 +404,17 @@ export class DockerService {
     return this.runDockerCommand(['volume', 'rm', volumeName]);
   }
 
+  async getContainerLogHistory(containerId: string, tail = 200): Promise<CommandResult> {
+    return this.runDockerCommand(['logs', '--tail', String(tail), containerId]);
+  }
+
   getContainerLogs(containerId: string, tail = 200): ChildProcess {
-    return spawn('docker', ['logs', '-f', '--tail', String(tail), containerId], {
-      shell: true,
-    });
+    return spawn('docker', ['logs', '-f', '--tail', String(tail), containerId]);
   }
 
   private runDockerCommand(args: string[]): Promise<CommandResult> {
     return new Promise((resolve) => {
-      const child = spawn('docker', args, { shell: true });
+      const child = spawn('docker', args);
       let stdout = '';
       let stderr = '';
       child.stdout?.on('data', (data: Buffer) => { stdout += data.toString(); });
