@@ -101,7 +101,7 @@
 - Criar novo `docker-compose.yml` dentro do workspace
 - Definir diretório e nome do arquivo
 - Usar `.` como diretório default e permitir seleção via picker do VS Code
-- Opcionalmente criar service inicial com imagem e ports
+- Opcionalmente criar service inicial com imagem e múltiplos ports
 - Buscar imagem inicial no Docker Hub ou registry custom, ou digitar `image:tag` manualmente
 - Opcionalmente criar network e volume iniciais
 - Selecionar automaticamente o compose recém-criado

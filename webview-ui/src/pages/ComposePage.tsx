@@ -137,8 +137,7 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
   const [registryType, setRegistryType] = useState<'dockerhub' | 'custom'>('dockerhub');
   const [registryUrl, setRegistryUrl] = useState('');
   const [imageQuery, setImageQuery] = useState('nginx');
-  const [hostPort, setHostPort] = useState('8080');
-  const [containerPort, setContainerPort] = useState('80');
+  const [ports, setPorts] = useState([{ host: '8080', container: '80' }]);
   const [includeNetwork, setIncludeNetwork] = useState(true);
   const [networkName, setNetworkName] = useState('app-net');
   const [includeVolume, setIncludeVolume] = useState(false);
@@ -152,6 +151,18 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
     postMessage('compose:image:search', { registryType, registryUrl, query: imageQuery });
   };
 
+  const updatePort = (index: number, field: 'host' | 'container', value: string) => {
+    setPorts((current) => current.map((port, portIndex) => portIndex === index ? { ...port, [field]: value } : port));
+  };
+
+  const addPort = () => {
+    setPorts((current) => [...current, { host: '', container: '' }]);
+  };
+
+  const removePort = (index: number) => {
+    setPorts((current) => current.filter((_, portIndex) => portIndex !== index));
+  };
+
   const createComposer = () => {
     postMessage('compose:file:create', {
       directory,
@@ -159,8 +170,7 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
       includeSampleService,
       serviceName,
       image,
-      hostPort,
-      containerPort,
+      ports: ports.filter((port) => port.host.trim() && port.container.trim()).map((port) => `${port.host.trim()}:${port.container.trim()}`),
       includeNetwork,
       networkName,
       includeVolume,
@@ -205,11 +215,31 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
           <input type="checkbox" checked={includeSampleService} onChange={(event) => setIncludeSampleService(event.target.checked)} />
           Criar primeiro service
         </label>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <input disabled={!includeSampleService} value={serviceName} onChange={(event) => setServiceName(event.target.value)} placeholder="service" className="input-field disabled:opacity-40" />
           <input disabled={!includeSampleService} value={image} onChange={(event) => setImage(event.target.value)} placeholder="image:tag" className="input-field disabled:opacity-40" />
-          <input disabled={!includeSampleService} value={hostPort} onChange={(event) => setHostPort(event.target.value)} placeholder="host port" className="input-field disabled:opacity-40" />
-          <input disabled={!includeSampleService} value={containerPort} onChange={(event) => setContainerPort(event.target.value)} placeholder="container port" className="input-field disabled:opacity-40" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[220px_1fr] gap-4 border-t border-panel-border pt-4">
+        <div>
+          <div className="text-xs text-text-secondary">Expor portas</div>
+          <p className="text-[11px] text-text-muted mt-1">Adicione um ou mais mapeamentos host:container.</p>
+        </div>
+        <div className="space-y-2">
+          {ports.map((port, index) => (
+            <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+              <input disabled={!includeSampleService} value={port.host} onChange={(event) => updatePort(index, 'host', event.target.value)} placeholder="porta host" className="input-field disabled:opacity-40" />
+              <input disabled={!includeSampleService} value={port.container} onChange={(event) => updatePort(index, 'container', event.target.value)} placeholder="porta container" className="input-field disabled:opacity-40" />
+              <button disabled={!includeSampleService || ports.length === 1} onClick={() => removePort(index)} className="px-3 py-2 rounded-md border border-panel-border text-accent-red hover:bg-panel-card-hover disabled:opacity-40" title="Remover porta">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          <button disabled={!includeSampleService} onClick={addPort} className="px-3 py-1.5 text-xs rounded-md border border-panel-border hover:bg-panel-card-hover disabled:opacity-40 flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5" />
+            Adicionar porta
+          </button>
         </div>
       </div>
 

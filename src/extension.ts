@@ -405,13 +405,18 @@ export async function activate(context: vscode.ExtensionContext) {
           const includeVolume = Boolean(payload.includeVolume);
           const networkName = (payload.networkName || 'app-net').trim();
           const volumeName = (payload.volumeName || 'app-data').trim();
-          const containerPort = String(payload.containerPort || '80').trim();
-          const hostPort = String(payload.hostPort || '8080').trim();
+          const ports = Array.isArray(payload.ports)
+            ? payload.ports.map((port: unknown) => String(port).trim()).filter(Boolean)
+            : (() => {
+              const containerPort = String(payload.containerPort || '').trim();
+              const hostPort = String(payload.hostPort || '').trim();
+              return hostPort && containerPort ? [`${hostPort}:${containerPort}`] : [];
+            })();
           const document: ReturnType<typeof yamlService.parse> = {
             services: includeService ? {
               [serviceName]: {
                 image: (payload.image || 'nginx:alpine').trim(),
-                ...(hostPort && containerPort ? { ports: [`${hostPort}:${containerPort}`] } : {}),
+                ...(ports.length > 0 ? { ports } : {}),
                 ...(includeNetwork ? { networks: [networkName] } : {}),
                 ...(includeVolume ? { volumes: [`${volumeName}:/data`] } : {}),
               },

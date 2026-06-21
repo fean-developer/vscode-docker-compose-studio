@@ -37,7 +37,7 @@
 **v1 (Current) includes:**
 
 - Sidebar interna focada em Compose Manager e Configurações, com launcher dedicado na Activity Bar e sem TreeView lateral de stacks no VS Code
-- Criação de novo compose YAML com diretório padrão (`.`), seletor de pasta, service inicial, ports, network e volume opcionais
+- Criação de novo compose YAML com diretório padrão (`.`), seletor de pasta, service inicial, múltiplos ports, network e volume opcionais
 - Busca de imagens no Docker Hub ou registry custom ao criar o service inicial, com digitação manual como alternativa
 - Compose page: seleção de arquivo ativo, overview, topologia em organograma de dependências, services, variáveis/env_file filtradas por service selecionado, networks, volumes, YAML editor, logs e builder visual
 - Settings page: compose command, polling, auto-detect, registry config

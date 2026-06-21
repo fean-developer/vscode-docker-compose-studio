@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.8] - 2026-06-21
+
+### Added
+- New compose creation form now supports adding multiple exposed port mappings
+
+### Changed
+- Rename Activity Bar icon asset to `docker-composer-studio-activity.svg` to avoid collisions with other extension icons
+
 ## [0.2.7] - 2026-06-21
 
 ### Changed

@@ -6,7 +6,7 @@
 
 ### Compose Manager
 - **Multi-compose** — Auto-detecção, seleção e administração de mais de um arquivo compose no workspace
-- **Novo compose** — Criação de um `docker-compose.yml` completo com service inicial, ports, network e volume opcionais
+- **Novo compose** — Criação de um `docker-compose.yml` completo com service inicial, múltiplos ports, network e volume opcionais
 - **Diretório selecionável** — Criação no diretório atual do workspace por padrão (`.`) ou em uma pasta escolhida pelo seletor do VS Code
 - **Imagem por registry ou manual** — Busca de imagens no Docker Hub ou em registry custom compatível com `/v2/_catalog`, mantendo digitação manual de `image:tag`
 - **Overview** — Métricas do compose ativo, arquivo selecionado e services definidos
@@ -38,7 +38,7 @@
 
 A interface usa design dark-theme moderno com:
 - Sidebar focada em Compose Manager e Configurações
-- Ícone dedicado na Activity Bar com launcher para abrir o Compose Manager
+- Ícone dedicado `docker-composer-studio-activity.svg` na Activity Bar com launcher para abrir o Compose Manager
 - Webview aberto como painel principal expandido, fechando sidebar/painel inferior e sem TreeView lateral de stacks
 - Cards com bordas coloridas por tipo
 - Tabelas e formulários interativos com ações inline
