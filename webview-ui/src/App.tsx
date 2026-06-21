@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { useExtensionMessages } from './hooks/useExtensionMessages';
+import { Overview } from './pages/Overview';
+import { Services } from './pages/Services';
+import { Logs } from './pages/Logs';
+import { Builder } from './pages/Builder';
 
 type Tab = 'overview' | 'services' | 'logs' | 'builder';
 
@@ -36,19 +40,11 @@ function App() {
 
       {/* Tab Content */}
       <div className="flex-1 overflow-auto p-4">
-        {activeTab === 'overview' && <PlaceholderPage name="Overview" />}
-        {activeTab === 'services' && <PlaceholderPage name="Services" />}
-        {activeTab === 'logs' && <PlaceholderPage name="Logs" />}
-        {activeTab === 'builder' && <PlaceholderPage name="Builder" />}
+        {activeTab === 'overview' && <Overview />}
+        {activeTab === 'services' && <Services />}
+        {activeTab === 'logs' && <Logs />}
+        {activeTab === 'builder' && <Builder />}
       </div>
-    </div>
-  );
-}
-
-function PlaceholderPage({ name }: { name: string }) {
-  return (
-    <div className="flex items-center justify-center h-full opacity-50">
-      <p>{name} — coming soon</p>
     </div>
   );
 }

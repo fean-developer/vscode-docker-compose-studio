@@ -10,3 +10,15 @@ body {
   font-family: var(--vscode-font-family);
   font-size: var(--vscode-font-size);
 }
+
+@layer components {
+  .input-field {
+    @apply w-full px-2 py-1 text-sm rounded;
+    background-color: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border, transparent);
+  }
+  .input-field:focus {
+    outline: 1px solid var(--vscode-focusBorder);
+  }
+}
