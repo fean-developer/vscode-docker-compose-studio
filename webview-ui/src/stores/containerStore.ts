@@ -1,19 +1,10 @@
 import { create } from 'zustand';
-
-export interface ContainerState {
-  id: string;
-  name: string;
-  service: string;
-  status: 'running' | 'stopped' | 'unhealthy' | 'restarting' | 'exited';
-  ports: string[];
-  image: string;
-  uptime: string;
-}
+import type { ContainerInfo } from '../types';
 
 interface ContainerStore {
-  containers: ContainerState[];
+  containers: ContainerInfo[];
   loading: boolean;
-  setContainers: (containers: ContainerState[]) => void;
+  setContainers: (containers: ContainerInfo[]) => void;
   setLoading: (loading: boolean) => void;
 }
 
