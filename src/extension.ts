@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import { DockerService } from './docker/dockerService';
 import { YamlService } from './yaml/yamlService';
 import { ComposeCompletionProvider } from './yaml/completionProvider';
@@ -8,6 +9,8 @@ import { LogProvider } from './providers/logProvider';
 import { ComposeTreeProvider } from './providers/composeTreeProvider';
 import { ComposeFileDetector } from './utils/fileUtils';
 import { StackCommands } from './commands/stackCommands';
+import { WebviewProvider } from './webview/webviewProvider';
+import { FROM_WEBVIEW, TO_WEBVIEW } from './webview/messages';
 
 const COMPOSE_FILE_SELECTOR: vscode.DocumentSelector = [
   { language: 'yaml', pattern: '**/compose.{yaml,yml}' },
@@ -22,6 +25,7 @@ export async function activate(context: vscode.ExtensionContext) {
   const fileDetector = new ComposeFileDetector();
   const statusProvider = new StatusProvider(dockerService);
   const logProvider = new LogProvider(dockerService);
+  const webviewProvider = new WebviewProvider(context.extensionUri);
 
   // Scan for compose files
   await fileDetector.scan();
@@ -52,9 +56,168 @@ export async function activate(context: vscode.ExtensionContext) {
   const stackCommands = new StackCommands(dockerService, statusProvider, fileDetector);
   stackCommands.register(context);
 
-  // Open panel command (placeholder until WebviewProvider is implemented)
+  // --- Webview message handling ---
+  function getActiveFile(): string | undefined {
+    const detected = fileDetector.getFiles();
+    return detected.length > 0 ? detected[0] : undefined;
+  }
+
+  function sendComposeUpdate() {
+    const file = getActiveFile();
+    if (!file) {
+      return;
+    }
+    try {
+      const content = fs.readFileSync(file, 'utf-8');
+      const doc = yamlService.parse(content);
+      webviewProvider.postMessage({
+        command: TO_WEBVIEW.COMPOSE_UPDATE,
+        data: { document: doc, activeFile: file },
+      });
+    } catch {
+      // File read error — skip
+    }
+  }
+
+  webviewProvider.onMessage(async (msg) => {
+    const file = getActiveFile();
+    if (!file && msg.command !== FROM_WEBVIEW.STATUS_GET && msg.command !== FROM_WEBVIEW.COMPOSE_GET) {
+      webviewProvider.postMessage({
+        command: TO_WEBVIEW.ERROR,
+        data: { message: 'No compose file detected in workspace.' },
+      });
+      return;
+    }
+
+    try {
+      switch (msg.command) {
+        case FROM_WEBVIEW.STACK_START: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'start' } });
+          await dockerService.composeUp(file!, msg.data);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'start' } });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_STOP: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'stop' } });
+          await dockerService.composeStop(file!, msg.data?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'stop' } });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_DOWN: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'down' } });
+          await dockerService.composeDown(file!, msg.data);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'down' } });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_RESTART: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'restart' } });
+          await dockerService.composeRestart(file!, msg.data?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'restart' } });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_BUILD: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'build' } });
+          await dockerService.composeBuild(file!, msg.data?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'build' } });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_SCALE: {
+          const { service, replicas } = msg.data ?? {};
+          if (service && replicas !== undefined) {
+            await dockerService.composeScale(file!, service, replicas);
+          }
+          break;
+        }
+        case FROM_WEBVIEW.LOGS_START: {
+          const service = msg.data?.service;
+          if (service) {
+            // Send history first
+            const history = logProvider.getHistory(service);
+            webviewProvider.postMessage({ command: TO_WEBVIEW.LOG_HISTORY, data: { service, entries: history } });
+            logProvider.startStreaming(file!, service);
+          }
+          break;
+        }
+        case FROM_WEBVIEW.LOGS_STOP: {
+          const service = msg.data?.service;
+          if (service) {
+            logProvider.stopStreaming(service);
+          }
+          break;
+        }
+        case FROM_WEBVIEW.SERVICE_ADD: {
+          const content = fs.readFileSync(file!, 'utf-8');
+          const { name, ...definition } = msg.data ?? {};
+          if (name) {
+            const updated = yamlService.addService(content, name, definition);
+            fs.writeFileSync(file!, updated, 'utf-8');
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.SERVICE_UPDATE: {
+          const content = fs.readFileSync(file!, 'utf-8');
+          const { name, changes } = msg.data ?? {};
+          if (name && changes) {
+            const updated = yamlService.updateService(content, name, changes);
+            fs.writeFileSync(file!, updated, 'utf-8');
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.SERVICE_REMOVE: {
+          const content = fs.readFileSync(file!, 'utf-8');
+          const { name } = msg.data ?? {};
+          if (name) {
+            const updated = yamlService.removeService(content, name);
+            fs.writeFileSync(file!, updated, 'utf-8');
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_GET: {
+          sendComposeUpdate();
+          break;
+        }
+        case FROM_WEBVIEW.STATUS_GET: {
+          webviewProvider.postMessage({
+            command: TO_WEBVIEW.CONTAINERS_UPDATE,
+            data: statusProvider.getContainers(),
+          });
+          break;
+        }
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      webviewProvider.postMessage({ command: TO_WEBVIEW.ERROR, data: { message } });
+    }
+  });
+
+  // Forward status changes to webview
+  statusProvider.onStatusChange((containers) => {
+    webviewProvider.postMessage({
+      command: TO_WEBVIEW.CONTAINERS_UPDATE,
+      data: containers,
+    });
+  });
+
+  // Forward log lines to webview
+  logProvider.onLogLine((entry) => {
+    webviewProvider.postMessage({
+      command: TO_WEBVIEW.LOG_LINE,
+      data: entry,
+    });
+  });
+
+  // Open panel command
   const openPanelCmd = vscode.commands.registerCommand('dockerComposeStudio.openPanel', () => {
-    vscode.window.showInformationMessage('Docker Compose Studio panel coming soon!');
+    webviewProvider.createOrShowPanel();
+    // Send initial data
+    sendComposeUpdate();
+    webviewProvider.postMessage({
+      command: TO_WEBVIEW.CONTAINERS_UPDATE,
+      data: statusProvider.getContainers(),
+    });
   });
 
   // Register disposables
@@ -66,6 +229,7 @@ export async function activate(context: vscode.ExtensionContext) {
     logProvider,
     fileDetector,
     stackCommands,
+    webviewProvider,
     openPanelCmd,
   );
 }
