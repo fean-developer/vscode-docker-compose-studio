@@ -11,6 +11,7 @@ import { ComposeFileDetector } from './utils/fileUtils';
 import { StackCommands } from './commands/stackCommands';
 import { WebviewProvider } from './webview/webviewProvider';
 import { FROM_WEBVIEW, TO_WEBVIEW } from './webview/messages';
+import { getConfig, onConfigChange } from './utils/config';
 
 const COMPOSE_FILE_SELECTOR: vscode.DocumentSelector = [
   { language: 'yaml', pattern: '**/compose.{yaml,yml}' },
@@ -19,8 +20,11 @@ const COMPOSE_FILE_SELECTOR: vscode.DocumentSelector = [
 ];
 
 export async function activate(context: vscode.ExtensionContext) {
+  // Load config
+  const config = getConfig();
+
   // Core services
-  const dockerService = new DockerService();
+  const dockerService = new DockerService(config.composeCommand);
   const yamlService = new YamlService();
   const fileDetector = new ComposeFileDetector();
   const statusProvider = new StatusProvider(dockerService);
@@ -28,14 +32,27 @@ export async function activate(context: vscode.ExtensionContext) {
   const webviewProvider = new WebviewProvider(context.extensionUri);
 
   // Scan for compose files
-  await fileDetector.scan();
-  fileDetector.startWatching();
+  if (config.autoDetectFiles) {
+    await fileDetector.scan();
+    fileDetector.startWatching();
+  }
 
   // Start polling if files found
   const files = fileDetector.getFiles();
   if (files.length > 0) {
-    statusProvider.startPolling(files[0]);
+    statusProvider.startPolling(files[0], config.pollingInterval);
   }
+
+  // React to config changes
+  const configWatcher = onConfigChange(() => {
+    const updated = getConfig();
+    dockerService.setComposeCommand(updated.composeCommand);
+    // Restart polling with new interval if active
+    const activeFile = fileDetector.getFiles()[0];
+    if (activeFile) {
+      statusProvider.startPolling(activeFile, updated.pollingInterval);
+    }
+  });
 
   // TreeView
   const treeProvider = new ComposeTreeProvider(fileDetector, statusProvider);
@@ -231,6 +248,7 @@ export async function activate(context: vscode.ExtensionContext) {
     stackCommands,
     webviewProvider,
     openPanelCmd,
+    configWatcher,
   );
 }
 

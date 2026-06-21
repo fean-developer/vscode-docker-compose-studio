@@ -99,6 +99,33 @@
           "group": "navigation@4"
         }
       ]
+    },
+    "configuration": {
+      "title": "Docker Compose Studio",
+      "properties": {
+        "dockerComposeStudio.composeCommand": {
+          "type": "string",
+          "default": "docker compose",
+          "description": "Command used to run Docker Compose (e.g. 'docker compose' or 'docker-compose')."
+        },
+        "dockerComposeStudio.pollingInterval": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 500,
+          "description": "Interval in milliseconds for polling container status."
+        },
+        "dockerComposeStudio.logBufferSize": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 100,
+          "description": "Maximum number of log entries kept in memory per service."
+        },
+        "dockerComposeStudio.autoDetectFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically detect and watch compose files in the workspace."
+        }
+      }
     }
   },
   "scripts": {
