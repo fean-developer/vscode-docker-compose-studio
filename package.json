@@ -1,0 +1,120 @@
+{
+  "name": "docker-compose-studio",
+  "displayName": "Docker Compose Studio",
+  "description": "Gerenciar, visualizar, editar e executar Docker Compose stacks via GUI integrada ao VS Code",
+  "version": "0.1.0",
+  "publisher": "fean",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "docker",
+    "docker-compose",
+    "compose",
+    "containers",
+    "devops"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/compose.yaml",
+    "workspaceContains:**/compose.yml",
+    "workspaceContains:**/docker-compose.yaml",
+    "workspaceContains:**/docker-compose.yml"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "dockerComposeStudio.start",
+        "title": "Compose: Start Stack",
+        "icon": "$(play)"
+      },
+      {
+        "command": "dockerComposeStudio.stop",
+        "title": "Compose: Stop Stack",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "dockerComposeStudio.down",
+        "title": "Compose: Down Stack",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "dockerComposeStudio.restart",
+        "title": "Compose: Restart Stack",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "dockerComposeStudio.build",
+        "title": "Compose: Build Stack",
+        "icon": "$(package)"
+      },
+      {
+        "command": "dockerComposeStudio.openPanel",
+        "title": "Compose: Open Studio Panel",
+        "icon": "$(window)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "dockerComposeStudio",
+          "title": "Docker Compose Studio",
+          "icon": "$(layers)"
+        }
+      ]
+    },
+    "views": {
+      "dockerComposeStudio": [
+        {
+          "id": "dockerComposeStudio.stacks",
+          "name": "Stacks"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "dockerComposeStudio.start",
+          "when": "view == dockerComposeStudio.stacks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dockerComposeStudio.stop",
+          "when": "view == dockerComposeStudio.stacks",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dockerComposeStudio.down",
+          "when": "view == dockerComposeStudio.stacks",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dockerComposeStudio.openPanel",
+          "when": "view == dockerComposeStudio.stacks",
+          "group": "navigation@4"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.js --production",
+    "watch": "node esbuild.js --watch",
+    "lint": "eslint src/",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.5.0"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  }
+}
