@@ -15,6 +15,8 @@ export function useExtensionMessages() {
   const setDocument = useComposeStore((s) => s.setDocument);
   const setActiveFile = useComposeStore((s) => s.setActiveFile);
   const setRawYaml = useComposeStore((s) => s.setRawYaml);
+  const setSelectedDirectory = useComposeStore((s) => s.setSelectedDirectory);
+  const setImageResults = useComposeStore((s) => s.setImageResults);
   const setOperationInProgress = useComposeStore((s) => s.setOperationInProgress);
   const addLogEntry = useLogStore((s) => s.addEntry);
   const setLogEntries = useLogStore((s) => s.setEntries);
@@ -70,8 +72,15 @@ export function useExtensionMessages() {
         case 'compose:files:update':
           setComposeFiles(msg.payload as any);
           break;
+        case 'compose:directory:selected':
+          setSelectedDirectory((msg.payload as any)?.directory ?? '.');
+          break;
+        case 'compose:image:results':
+          setImageResults((msg.payload as any)?.results ?? []);
+          break;
       }
     });
   }, [onMessage, setContainers, setDocument, addLogEntry, setLogEntries, setOperationInProgress,
-      setSystemInfo, setDashContainers, setImages, setNetworks, setVolumes, setComposeFiles, setActiveFile, setRawYaml]);
+      setSystemInfo, setDashContainers, setImages, setNetworks, setVolumes, setComposeFiles, setActiveFile,
+      setRawYaml, setSelectedDirectory, setImageResults]);
 }

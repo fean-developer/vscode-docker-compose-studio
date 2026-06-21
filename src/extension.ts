@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as https from 'https';
 import { DockerService } from './docker/dockerService';
 import { YamlService } from './yaml/yamlService';
 import { ComposeCompletionProvider } from './yaml/completionProvider';
@@ -19,6 +20,12 @@ const COMPOSE_FILE_SELECTOR: vscode.DocumentSelector = [
   { language: 'yaml', pattern: '**/docker-compose.{yaml,yml}' },
   { language: 'dockercompose', pattern: '**/*' },
 ];
+
+interface ImageSearchResult {
+  name: string;
+  description?: string;
+  source: string;
+}
 
 export async function activate(context: vscode.ExtensionContext) {
   // Load config
@@ -114,6 +121,56 @@ export async function activate(context: vscode.ExtensionContext) {
       throw new Error('O compose precisa ser criado dentro do workspace atual.');
     }
     return target;
+  }
+
+  function toWorkspaceRelative(directory: string): string {
+    const root = getWorkspaceRoot();
+    if (!root) {
+      return '.';
+    }
+    const relative = path.relative(root, directory);
+    return relative || '.';
+  }
+
+  function requestJson(url: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      https.get(url, { headers: { Accept: 'application/json', 'User-Agent': 'Docker-Compose-Studio' } }, (response) => {
+        let data = '';
+        response.on('data', (chunk) => { data += chunk; });
+        response.on('end', () => {
+          if ((response.statusCode ?? 500) >= 400) {
+            reject(new Error(`Registry returned HTTP ${response.statusCode}`));
+            return;
+          }
+          try {
+            resolve(JSON.parse(data));
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }).on('error', reject);
+    });
+  }
+
+  async function searchDockerHub(query: string): Promise<ImageSearchResult[]> {
+    const encoded = encodeURIComponent(query);
+    const result = await requestJson(`https://hub.docker.com/v2/search/repositories/?query=${encoded}&page_size=10`);
+    return (result.results ?? []).map((item: any) => {
+      const name = item.repo_name || item.name;
+      const namespace = item.repo_owner || item.namespace;
+      const image = namespace && namespace !== 'library' ? `${namespace}/${name}:latest` : `${name}:latest`;
+      return { name: image, description: item.short_description || item.description, source: 'Docker Hub' };
+    }).filter((item: ImageSearchResult) => item.name);
+  }
+
+  async function searchRegistryCatalog(registryUrl: string, query: string): Promise<ImageSearchResult[]> {
+    const base = registryUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const result = await requestJson(`https://${base}/v2/_catalog?n=100`);
+    const repositories = (result.repositories ?? []) as string[];
+    return repositories
+      .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
+      .slice(0, 10)
+      .map((name) => ({ name: `${base}/${name}:latest`, description: 'Registry catalog result', source: base }));
   }
 
   async function refreshComposeFiles(selectedFile?: string) {
@@ -312,6 +369,36 @@ export async function activate(context: vscode.ExtensionContext) {
             statusProvider.startPolling(selectedFile, getConfig().pollingInterval);
             sendComposeUpdate();
           }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_DIRECTORY_PICK: {
+          const root = getWorkspaceRoot();
+          const selected = await vscode.window.showOpenDialog({
+            canSelectFiles: false,
+            canSelectFolders: true,
+            canSelectMany: false,
+            defaultUri: root ? vscode.Uri.file(root) : undefined,
+            openLabel: 'Selecionar diretorio do compose',
+          });
+          if (selected?.[0]) {
+            webviewProvider.postMessage({
+              command: TO_WEBVIEW.COMPOSE_DIRECTORY_SELECTED,
+              payload: { directory: toWorkspaceRelative(selected[0].fsPath) },
+            });
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_IMAGE_SEARCH: {
+          const query = String(payload.query || '').trim();
+          if (!query) {
+            webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_IMAGE_RESULTS, payload: { results: [] } });
+            break;
+          }
+          const registryType = payload.registryType || 'dockerhub';
+          const results = registryType === 'custom' && payload.registryUrl
+            ? await searchRegistryCatalog(String(payload.registryUrl), query)
+            : await searchDockerHub(query);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_IMAGE_RESULTS, payload: { results } });
           break;
         }
         case FROM_WEBVIEW.COMPOSE_FILE_CREATE: {

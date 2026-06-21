@@ -7,6 +7,8 @@
 ### Compose Manager
 - **Multi-compose** — Auto-detecção, seleção e administração de mais de um arquivo compose no workspace
 - **Novo compose** — Criação de um `docker-compose.yml` completo com service inicial, ports, network e volume opcionais
+- **Diretório selecionável** — Criação no diretório atual do workspace por padrão (`.`) ou em uma pasta escolhida pelo seletor do VS Code
+- **Imagem por registry ou manual** — Busca de imagens no Docker Hub ou em registry custom compatível com `/v2/_catalog`, mantendo digitação manual de `image:tag`
 - **Overview** — Métricas do compose ativo, arquivo selecionado e services definidos
 - **Topology** — Visualização topológica dos services com status, ports, networks e depends_on
 - **Services** — Cards expandíveis com detalhes e ações start/stop/restart/logs por serviço

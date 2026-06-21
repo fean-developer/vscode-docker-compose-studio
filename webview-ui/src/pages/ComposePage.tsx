@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown, ChevronDown, Code2, Database, Edit, Eye, FileText, Hammer, Layers,
   Network, Plus, RotateCcw, Save, ScrollText, Settings2, Square, Trash2, Variable, Play, FilePlus2,
+  FolderOpen, Search,
 } from 'lucide-react';
 import { useComposeStore } from '../stores/composeStore';
 import { useContainerStore } from '../stores/containerStore';
@@ -126,17 +127,30 @@ export function ComposePage() {
 }
 
 function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessage; onClose: () => void }) {
-  const [directory, setDirectory] = useState('');
+  const selectedDirectory = useComposeStore((state) => state.selectedDirectory);
+  const imageResults = useComposeStore((state) => state.imageResults);
+  const [directory, setDirectory] = useState(selectedDirectory || '.');
   const [fileName, setFileName] = useState('docker-compose.yml');
   const [includeSampleService, setIncludeSampleService] = useState(true);
   const [serviceName, setServiceName] = useState('app');
   const [image, setImage] = useState('nginx:alpine');
+  const [registryType, setRegistryType] = useState<'dockerhub' | 'custom'>('dockerhub');
+  const [registryUrl, setRegistryUrl] = useState('');
+  const [imageQuery, setImageQuery] = useState('nginx');
   const [hostPort, setHostPort] = useState('8080');
   const [containerPort, setContainerPort] = useState('80');
   const [includeNetwork, setIncludeNetwork] = useState(true);
   const [networkName, setNetworkName] = useState('app-net');
   const [includeVolume, setIncludeVolume] = useState(false);
   const [volumeName, setVolumeName] = useState('app-data');
+
+  useEffect(() => {
+    setDirectory(selectedDirectory || '.');
+  }, [selectedDirectory]);
+
+  const searchImages = () => {
+    postMessage('compose:image:search', { registryType, registryUrl, query: imageQuery });
+  };
 
   const createComposer = () => {
     postMessage('compose:file:create', {
@@ -171,7 +185,14 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
       <div className="grid grid-cols-2 gap-4">
         <label className="space-y-1">
           <span className="text-xs text-text-secondary">Diretorio dentro do workspace</span>
-          <input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder="infra ou apps/api" className="input-field" />
+          <div className="flex gap-2">
+            <input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder=". ou infra/apps" className="input-field flex-1" />
+            <button onClick={() => postMessage('compose:directory:pick')} className="px-3 py-2 text-xs rounded-md border border-panel-border hover:bg-panel-card-hover flex items-center gap-1.5" title="Selecionar diretorio">
+              <FolderOpen className="w-3.5 h-3.5" />
+              Selecionar
+            </button>
+          </div>
+          <p className="text-[11px] text-text-muted">Use <span className="font-mono">.</span> para criar no diretorio atual do workspace.</p>
         </label>
         <label className="space-y-1">
           <span className="text-xs text-text-secondary">Nome do arquivo</span>
@@ -189,6 +210,37 @@ function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessag
           <input disabled={!includeSampleService} value={image} onChange={(event) => setImage(event.target.value)} placeholder="image:tag" className="input-field disabled:opacity-40" />
           <input disabled={!includeSampleService} value={hostPort} onChange={(event) => setHostPort(event.target.value)} placeholder="host port" className="input-field disabled:opacity-40" />
           <input disabled={!includeSampleService} value={containerPort} onChange={(event) => setContainerPort(event.target.value)} placeholder="container port" className="input-field disabled:opacity-40" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[220px_1fr] gap-4 border-t border-panel-border pt-4">
+        <div>
+          <div className="text-xs text-text-secondary">Imagem do service</div>
+          <p className="text-[11px] text-text-muted mt-1">Busque no Docker Hub/registry ou digite a imagem manualmente.</p>
+        </div>
+        <div className="space-y-3">
+          <div className="grid grid-cols-[150px_1fr_1fr_auto] gap-2">
+            <select disabled={!includeSampleService} value={registryType} onChange={(event) => setRegistryType(event.target.value as 'dockerhub' | 'custom')} className="input-field disabled:opacity-40">
+              <option value="dockerhub">Docker Hub</option>
+              <option value="custom">Outro registry</option>
+            </select>
+            <input disabled={!includeSampleService || registryType !== 'custom'} value={registryUrl} onChange={(event) => setRegistryUrl(event.target.value)} placeholder="registry.exemplo.com" className="input-field disabled:opacity-40" />
+            <input disabled={!includeSampleService} value={imageQuery} onChange={(event) => setImageQuery(event.target.value)} placeholder="buscar imagem" className="input-field disabled:opacity-40" />
+            <button disabled={!includeSampleService} onClick={searchImages} className="px-3 py-2 text-xs rounded-md border border-panel-border hover:bg-panel-card-hover disabled:opacity-40 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5" />
+              Buscar
+            </button>
+          </div>
+          {imageResults.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {imageResults.map((result) => (
+                <button key={`${result.source}-${result.name}`} onClick={() => setImage(result.name)} className="text-left rounded-md border border-panel-border p-2 hover:bg-panel-card-hover transition-colors">
+                  <div className="text-xs font-mono text-text-primary">{result.name}</div>
+                  <div className="text-[11px] text-text-muted truncate">{result.source}{result.description ? ` - ${result.description}` : ''}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

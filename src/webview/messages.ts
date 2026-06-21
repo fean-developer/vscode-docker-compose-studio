@@ -16,6 +16,8 @@ export const FROM_WEBVIEW = {
   SERVICE_REMOVE: 'service:remove',
   COMPOSE_RAW_SAVE: 'compose:raw:save',
   COMPOSE_FILE_CREATE: 'compose:file:create',
+  COMPOSE_DIRECTORY_PICK: 'compose:directory:pick',
+  COMPOSE_IMAGE_SEARCH: 'compose:image:search',
   COMPOSE_NETWORK_ADD: 'compose:network:add',
   COMPOSE_NETWORK_REMOVE: 'compose:network:remove',
   COMPOSE_VOLUME_ADD: 'compose:volume:add',
@@ -65,4 +67,6 @@ export const TO_WEBVIEW = {
   VOLUMES_UPDATE: 'volumes:update',
   // Compose files
   COMPOSE_FILES_UPDATE: 'compose:files:update',
+  COMPOSE_DIRECTORY_SELECTED: 'compose:directory:selected',
+  COMPOSE_IMAGE_RESULTS: 'compose:image:results',
 } as const;

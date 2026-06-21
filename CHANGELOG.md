@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.2] - 2026-06-21
+
+### Added
+- Directory picker for new compose YAML creation, defaulting to the current workspace directory (`.`)
+- Registry selector for initial service images in the new compose flow
+- Docker Hub image search from the compose creation form
+- Custom registry catalog search using `/v2/_catalog` when a registry host is provided
+- Manual image entry remains available alongside registry search
+
 ## [0.2.1] - 2026-06-21
 
 ### Added
