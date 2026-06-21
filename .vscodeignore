@@ -3,6 +3,12 @@
 src/**
 webview-ui/src/**
 webview-ui/node_modules/**
+webview-ui/index.html
+webview-ui/tsconfig*
+webview-ui/vite.config*
+webview-ui/tailwind.config*
+webview-ui/postcss.config*
+webview-ui/package*.json
 node_modules/**
 .specs/**
 *.map
