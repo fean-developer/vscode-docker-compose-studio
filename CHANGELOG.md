@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1] - 2026-06-21
+
+### Added
+- New compose YAML creation flow from the Compose Manager UI
+- Multi-compose workflow: newly created compose files are scanned, selected, and loaded automatically
+- Compose creation template with optional initial service, port mapping, network, and volume
+
+### Changed
+- Removed general Docker dashboard navigation items from the main sidebar
+- Compose Manager is now the first screen and primary product surface
+- README and specs now describe Docker Compose management as the core scope
+
 ## [0.2.0] - 2026-06-21
 
 ### Added

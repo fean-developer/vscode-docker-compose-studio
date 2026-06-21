@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import * as path from 'path';
 import { DockerService } from './docker/dockerService';
 import { YamlService } from './yaml/yamlService';
 import { ComposeCompletionProvider } from './yaml/completionProvider';
@@ -92,6 +93,37 @@ export async function activate(context: vscode.ExtensionContext) {
 
   function writeComposeDocument(file: string, document: ReturnType<typeof yamlService.parse>) {
     fs.writeFileSync(file, yamlService.stringify(document), 'utf-8');
+  }
+
+  function getWorkspaceRoot(): string | undefined {
+    return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  }
+
+  function resolveComposeTarget(directory: string | undefined, fileName: string | undefined): string {
+    const root = getWorkspaceRoot();
+    if (!root) {
+      throw new Error('Abra uma pasta no VS Code antes de criar um compose.');
+    }
+    const safeFileName = (fileName || 'docker-compose.yml').trim();
+    if (!safeFileName.endsWith('.yml') && !safeFileName.endsWith('.yaml')) {
+      throw new Error('O arquivo compose precisa terminar com .yml ou .yaml.');
+    }
+    const target = path.resolve(root, directory?.trim() || '.', safeFileName);
+    const relative = path.relative(root, target);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error('O compose precisa ser criado dentro do workspace atual.');
+    }
+    return target;
+  }
+
+  async function refreshComposeFiles(selectedFile?: string) {
+    const files = await fileDetector.scan();
+    if (selectedFile) {
+      activeComposeFile = selectedFile;
+    } else if (!activeComposeFile || !files.includes(activeComposeFile)) {
+      activeComposeFile = files[0];
+    }
+    webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: files });
   }
 
   function sendComposeUpdate() {
@@ -280,6 +312,39 @@ export async function activate(context: vscode.ExtensionContext) {
             statusProvider.startPolling(selectedFile, getConfig().pollingInterval);
             sendComposeUpdate();
           }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_FILE_CREATE: {
+          const target = resolveComposeTarget(payload.directory, payload.fileName);
+          if (fs.existsSync(target)) {
+            throw new Error(`Arquivo ja existe: ${target}`);
+          }
+          const serviceName = (payload.serviceName || 'app').trim();
+          const includeService = Boolean(payload.includeSampleService);
+          const includeNetwork = Boolean(payload.includeNetwork);
+          const includeVolume = Boolean(payload.includeVolume);
+          const networkName = (payload.networkName || 'app-net').trim();
+          const volumeName = (payload.volumeName || 'app-data').trim();
+          const containerPort = String(payload.containerPort || '80').trim();
+          const hostPort = String(payload.hostPort || '8080').trim();
+          const document: ReturnType<typeof yamlService.parse> = {
+            services: includeService ? {
+              [serviceName]: {
+                image: (payload.image || 'nginx:alpine').trim(),
+                ...(hostPort && containerPort ? { ports: [`${hostPort}:${containerPort}`] } : {}),
+                ...(includeNetwork ? { networks: [networkName] } : {}),
+                ...(includeVolume ? { volumes: [`${volumeName}:/data`] } : {}),
+              },
+            } : {},
+            ...(includeNetwork ? { networks: { [networkName]: { driver: 'bridge' } } } : {}),
+            ...(includeVolume ? { volumes: { [volumeName]: { driver: 'local' } } } : {}),
+          };
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          writeComposeDocument(target, document);
+          await refreshComposeFiles(target);
+          statusProvider.startPolling(target, getConfig().pollingInterval);
+          sendComposeUpdate();
+          vscode.window.showInformationMessage(`Compose criado: ${path.basename(target)}`);
           break;
         }
 

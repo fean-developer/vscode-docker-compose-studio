@@ -1,6 +1,4 @@
-import {
-  LayoutDashboard, Box, Image, Network, HardDrive, Layers, Settings,
-} from 'lucide-react';
+import { Layers, Settings } from 'lucide-react';
 import type { Page } from '../App';
 
 interface SidebarProps {
@@ -8,13 +6,8 @@ interface SidebarProps {
   onNavigate: (page: Page) => void;
 }
 
-const NAV_ITEMS: { id: Page; label: string; icon: typeof LayoutDashboard; section?: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'containers', label: 'Containers', icon: Box },
-  { id: 'images', label: 'Imagens', icon: Image },
-  { id: 'networks', label: 'Redes', icon: Network },
-  { id: 'volumes', label: 'Volumes', icon: HardDrive },
-  { id: 'compose', label: 'Compose', icon: Layers, section: 'COMPOSE MANAGER' },
+const NAV_ITEMS: { id: Page; label: string; icon: typeof Layers; section?: string }[] = [
+  { id: 'compose', label: 'Compose Manager', icon: Layers, section: 'COMPOSE' },
   { id: 'settings', label: 'Configurações', icon: Settings },
 ];
 

@@ -1,16 +1,15 @@
 # Docker Compose Studio
 
-**Vision:** Uma extensão VS Code de nível profissional que oferece gerenciamento visual completo de Docker Compose e Docker local — services, variáveis, YAML, networks, volumes, containers, imagens e registries — com interface Material integrada ao tema do VS Code.
+**Vision:** Uma extensão VS Code de nível profissional para gerenciamento visual de Docker Compose — criação e seleção de múltiplos compose YAML, services, variáveis, topologia, networks, volumes, logs e ações de stack — com interface Material integrada ao tema do VS Code.
 
 **For:** Desenvolvedores e engenheiros DevOps que trabalham com Docker e Docker Compose.
 
-**Solves:** Eliminar a fricção de gerenciar Docker exclusivamente via terminal, oferecendo um dashboard visual moderno e completo que supera o Docker Desktop em produtividade e integração com o editor.
+**Solves:** Eliminar a fricção de criar, editar e administrar Docker Compose exclusivamente via terminal, mantendo o YAML como fonte da verdade e oferecendo uma UI produtiva dentro do editor.
 
 ## Goals
 
-- Dashboard Docker completo com Node Info, containers, imagens, redes e volumes
-- Gerenciamento interativo de containers (start, stop, restart, remove, logs, exec)
-- Gerenciamento de imagens com pull, remove e conexão a registries (Docker Hub, ACR, ECR, etc.)
+- Gerenciar múltiplos arquivos compose no mesmo workspace
+- Criar um novo compose YAML completo pela UI
 - Gerenciamento completo de compose stacks (services, YAML bruto, variáveis, networks, volumes, topologia)
 - Auto-detecção de compose files com seleção de repositório/diretório
 - Interface Material integrada ao tema atual do VS Code
@@ -37,13 +36,8 @@
 
 **v1 (Current) includes:**
 
-- Dashboard com Docker System Info (hostname, version, OS, CPUs, RAM)
-- Dashboard cards: containers, imagens, volumes, redes (contagens + resumos)
-- Sidebar navegável: Dashboard, Containers, Imagens, Redes, Volumes, Compose, Configurações
-- Containers page: lista interativa com start/stop/restart/remove/logs por container
-- Images page: lista de imagens, pull de novas imagens, conexão a registry
-- Networks page: lista de redes Docker
-- Volumes page: lista de volumes Docker
+- Sidebar navegável focada em Compose Manager e Configurações
+- Criação de novo compose YAML com service inicial, ports, network e volume opcionais
 - Compose page: seleção de arquivo ativo, overview, topologia, services, variáveis/env_file/interpolação, networks, volumes, YAML editor, logs e builder visual
 - Settings page: compose command, polling, auto-detect, registry config
 - Auto-detecção de compose files no workspace
@@ -51,14 +45,17 @@
 
 **v2 includes:**
 
+- Templates prontos de compose stacks
+- Perfis e ambientes avançados (.env, override, profiles)
+- Melhorias de formulário para build context, healthcheck, depends_on avançado e registries
 - Exec interativo em containers (terminal embarcado)
 - Monitoramento de recursos (CPU/memória por container)
-- Templates prontos de stacks
-- Profiles e environments (.env, override)
+- Registry browser para escolher imagens ao criar services
 
 **Explicitly out of scope:**
 
 - Kubernetes management
+- Dashboard Docker geral como navegação principal
 - CI/CD integration
 - Remote Docker (SSH/contexts)
 - Docker Swarm

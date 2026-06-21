@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown, ChevronDown, Code2, Database, Edit, Eye, FileText, Hammer, Layers,
-  Network, Plus, RotateCcw, Save, ScrollText, Settings2, Square, Trash2, Variable, Play,
+  Network, Plus, RotateCcw, Save, ScrollText, Settings2, Square, Trash2, Variable, Play, FilePlus2,
 } from 'lucide-react';
 import { useComposeStore } from '../stores/composeStore';
 import { useContainerStore } from '../stores/containerStore';
@@ -34,6 +34,7 @@ export function ComposePage() {
   const operationInProgress = useComposeStore((state) => state.operationInProgress);
   const containers = useContainerStore((state) => state.containers);
   const [subTab, setSubTab] = useState<SubTab>('overview');
+  const [showCreateComposer, setShowCreateComposer] = useState(false);
 
   useEffect(() => {
     postMessage('compose:files:list');
@@ -63,6 +64,10 @@ export function ComposePage() {
             <p className="text-xs text-text-muted mt-1 font-mono">{activeFile ?? 'Nenhum arquivo compose selecionado'}</p>
           </div>
           <div className="flex items-center gap-2">
+            <button onClick={() => setShowCreateComposer(true)} className="btn-primary text-xs py-1.5 flex items-center gap-1.5">
+              <FilePlus2 className="w-3.5 h-3.5" />
+              Novo compose
+            </button>
             <select value={activeFile ?? ''} onChange={(event) => handleFileSelect(event.target.value)} className="input-field w-72 text-xs py-1.5">
               {composeFiles.length === 0 && <option value="">Nenhum compose encontrado</option>}
               {composeFiles.map((file) => <option key={file} value={file}>{file.split('/').pop()}</option>)}
@@ -95,6 +100,12 @@ export function ComposePage() {
       </header>
 
       <main className="flex-1 overflow-auto px-6 py-6">
+        {showCreateComposer && (
+          <CreateComposerPanel
+            postMessage={postMessage}
+            onClose={() => setShowCreateComposer(false)}
+          />
+        )}
         {!document ? (
           <EmptyState title="Nenhum compose carregado" text="Selecione um arquivo compose para gerenciar services, variaveis, networks, volumes e YAML." />
         ) : (
@@ -111,6 +122,97 @@ export function ComposePage() {
         )}
       </main>
     </div>
+  );
+}
+
+function CreateComposerPanel({ postMessage, onClose }: { postMessage: PostMessage; onClose: () => void }) {
+  const [directory, setDirectory] = useState('');
+  const [fileName, setFileName] = useState('docker-compose.yml');
+  const [includeSampleService, setIncludeSampleService] = useState(true);
+  const [serviceName, setServiceName] = useState('app');
+  const [image, setImage] = useState('nginx:alpine');
+  const [hostPort, setHostPort] = useState('8080');
+  const [containerPort, setContainerPort] = useState('80');
+  const [includeNetwork, setIncludeNetwork] = useState(true);
+  const [networkName, setNetworkName] = useState('app-net');
+  const [includeVolume, setIncludeVolume] = useState(false);
+  const [volumeName, setVolumeName] = useState('app-data');
+
+  const createComposer = () => {
+    postMessage('compose:file:create', {
+      directory,
+      fileName,
+      includeSampleService,
+      serviceName,
+      image,
+      hostPort,
+      containerPort,
+      includeNetwork,
+      networkName,
+      includeVolume,
+      volumeName,
+    });
+    onClose();
+  };
+
+  return (
+    <section className="card mb-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+            <FilePlus2 className="w-4 h-4 text-accent-blue" />
+            Criar novo compose YAML
+          </h2>
+          <p className="text-xs text-text-muted mt-1">Cria um arquivo no workspace, seleciona automaticamente e deixa pronto para administrar.</p>
+        </div>
+        <button onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-panel-border hover:bg-panel-card-hover">Fechar</button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <label className="space-y-1">
+          <span className="text-xs text-text-secondary">Diretorio dentro do workspace</span>
+          <input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder="infra ou apps/api" className="input-field" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-xs text-text-secondary">Nome do arquivo</span>
+          <input value={fileName} onChange={(event) => setFileName(event.target.value)} placeholder="docker-compose.yml" className="input-field" />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-[220px_1fr] gap-4 border-t border-panel-border pt-4">
+        <label className="flex items-center gap-2 text-xs text-text-secondary">
+          <input type="checkbox" checked={includeSampleService} onChange={(event) => setIncludeSampleService(event.target.checked)} />
+          Criar primeiro service
+        </label>
+        <div className="grid grid-cols-4 gap-3">
+          <input disabled={!includeSampleService} value={serviceName} onChange={(event) => setServiceName(event.target.value)} placeholder="service" className="input-field disabled:opacity-40" />
+          <input disabled={!includeSampleService} value={image} onChange={(event) => setImage(event.target.value)} placeholder="image:tag" className="input-field disabled:opacity-40" />
+          <input disabled={!includeSampleService} value={hostPort} onChange={(event) => setHostPort(event.target.value)} placeholder="host port" className="input-field disabled:opacity-40" />
+          <input disabled={!includeSampleService} value={containerPort} onChange={(event) => setContainerPort(event.target.value)} placeholder="container port" className="input-field disabled:opacity-40" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 border-t border-panel-border pt-4">
+        <label className="flex items-center gap-2 text-xs text-text-secondary">
+          <input type="checkbox" checked={includeNetwork} onChange={(event) => setIncludeNetwork(event.target.checked)} />
+          Network inicial
+          <input disabled={!includeNetwork} value={networkName} onChange={(event) => setNetworkName(event.target.value)} className="input-field flex-1 disabled:opacity-40" />
+        </label>
+        <label className="flex items-center gap-2 text-xs text-text-secondary">
+          <input type="checkbox" checked={includeVolume} onChange={(event) => setIncludeVolume(event.target.checked)} />
+          Volume inicial
+          <input disabled={!includeVolume} value={volumeName} onChange={(event) => setVolumeName(event.target.value)} className="input-field flex-1 disabled:opacity-40" />
+        </label>
+      </div>
+
+      <div className="flex justify-end gap-2 border-t border-panel-border pt-4">
+        <button onClick={onClose} className="px-3 py-1.5 text-xs rounded-md border border-panel-border hover:bg-panel-card-hover">Cancelar</button>
+        <button onClick={createComposer} className="btn-primary text-xs py-1.5 flex items-center gap-1.5">
+          <Save className="w-3.5 h-3.5" />
+          Criar e selecionar
+        </button>
+      </div>
+    </section>
   );
 }
 

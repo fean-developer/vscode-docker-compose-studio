@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current Milestone:** Milestone 2 — Dashboard & Full Docker Management
+**Current Milestone:** Milestone 3 — Compose Authoring & Multi-Compose Management
 **Status:** Complete
 
 ---
@@ -81,7 +81,35 @@
 
 ---
 
-## Milestone 3: Advanced Features
+## Milestone 3: Compose Authoring & Multi-Compose Management ✅ COMPLETE
+
+**Goal:** Centralizar o produto no gerenciamento de Docker Compose, com criação de novos YAMLs e administração de múltiplos compose files no workspace.
+
+### Features
+
+**Compose-First Navigation** - COMPLETE
+
+- Remover Dashboard, Containers, Imagens, Redes e Volumes da navegação principal
+- Abrir o webview diretamente no Compose Manager
+- Manter Configurações como página secundária
+
+**New Compose Flow** - COMPLETE
+
+- Criar novo `docker-compose.yml` dentro do workspace
+- Definir diretório e nome do arquivo
+- Opcionalmente criar service inicial com imagem e ports
+- Opcionalmente criar network e volume iniciais
+- Selecionar automaticamente o compose recém-criado
+
+**Multi-Compose Management** - COMPLETE
+
+- Auto-detectar múltiplos compose files
+- Selecionar compose ativo pela UI
+- Atualizar overview, YAML, resources, variables, topology, logs e builder conforme arquivo ativo
+
+---
+
+## Milestone 4: Advanced Features
 
 **Goal:** Funcionalidades avançadas — exec interativo, monitoramento, templates.
 
@@ -99,7 +127,7 @@
 
 ---
 
-## Milestone 3: DevOps & Enterprise
+## Milestone 5: DevOps & Enterprise
 
 **Goal:** Integrações avançadas para workflows DevOps profissionais.
 
