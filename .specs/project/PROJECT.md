@@ -10,7 +10,7 @@
 
 - Gerenciar múltiplos arquivos compose no mesmo workspace
 - Criar um novo compose YAML completo pela UI, com diretório selecionável e imagem digitada ou escolhida via registry
-- Gerenciamento completo de compose stacks (services, YAML bruto, variáveis, networks, volumes, topologia)
+- Gerenciamento completo de compose stacks (services, YAML bruto, variáveis, networks, volumes, topologia em organograma)
 - Auto-detecção de compose files com seleção de repositório/diretório
 - Interface Material integrada ao tema atual do VS Code
 - Sincronização bidirecional YAML ↔ UI em tempo real
@@ -36,10 +36,10 @@
 
 **v1 (Current) includes:**
 
-- Sidebar navegável focada em Compose Manager e Configurações
+- Sidebar interna focada em Compose Manager e Configurações, sem TreeView lateral no VS Code
 - Criação de novo compose YAML com diretório padrão (`.`), seletor de pasta, service inicial, ports, network e volume opcionais
 - Busca de imagens no Docker Hub ou registry custom ao criar o service inicial, com digitação manual como alternativa
-- Compose page: seleção de arquivo ativo, overview, topologia, services, variáveis/env_file filtradas por service selecionado, networks, volumes, YAML editor, logs e builder visual
+- Compose page: seleção de arquivo ativo, overview, topologia em organograma de dependências, services, variáveis/env_file filtradas por service selecionado, networks, volumes, YAML editor, logs e builder visual
 - Settings page: compose command, polling, auto-detect, registry config
 - Auto-detecção de compose files no workspace
 - YAML intelligence (autocomplete + diagnostics)

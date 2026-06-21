@@ -10,7 +10,7 @@
 - **Diretório selecionável** — Criação no diretório atual do workspace por padrão (`.`) ou em uma pasta escolhida pelo seletor do VS Code
 - **Imagem por registry ou manual** — Busca de imagens no Docker Hub ou em registry custom compatível com `/v2/_catalog`, mantendo digitação manual de `image:tag`
 - **Overview** — Métricas do compose ativo, arquivo selecionado e services definidos
-- **Topology** — Visualização topológica dos services com status, ports, networks e depends_on
+- **Topology** — Organograma de dependências entre services, agrupado por nível de `depends_on`
 - **Services** — Cards expandíveis com detalhes e ações start/stop/restart/logs por serviço
 - **Variáveis** — Listagem de `environment` e `env_file` filtrada pelo service selecionado, com adição de variável no service ativo
 - **Resources** — Gerenciamento de top-level `networks` e `volumes` do YAML
@@ -25,10 +25,6 @@
 - Validação em tempo real (sintaxe + semântica)
 - Diagnostics integrados ao editor
 
-### Sidebar TreeView
-- Detecção automática de compose files
-- Status colorido por serviço na Activity Bar
-
 ### Configurações
 
 | Setting | Default | Descrição |
@@ -42,6 +38,7 @@
 
 A interface usa design dark-theme moderno com:
 - Sidebar focada em Compose Manager e Configurações
+- Webview aberto como painel principal expandido, sem TreeView lateral da extensão
 - Cards com bordas coloridas por tipo
 - Tabelas e formulários interativos com ações inline
 - Cores e superfícies baseadas nas variáveis de tema do VS Code

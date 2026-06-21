@@ -8,7 +8,6 @@ import { ComposeCompletionProvider } from './yaml/completionProvider';
 import { DiagnosticProvider } from './yaml/diagnosticProvider';
 import { StatusProvider } from './providers/statusProvider';
 import { LogProvider } from './providers/logProvider';
-import { ComposeTreeProvider } from './providers/composeTreeProvider';
 import { ComposeFileDetector } from './utils/fileUtils';
 import { StackCommands } from './commands/stackCommands';
 import { WebviewProvider } from './webview/webviewProvider';
@@ -62,12 +61,6 @@ export async function activate(context: vscode.ExtensionContext) {
     if (activeFile) {
       statusProvider.startPolling(activeFile, updated.pollingInterval);
     }
-  });
-
-  // TreeView
-  const treeProvider = new ComposeTreeProvider(fileDetector, statusProvider);
-  const treeView = vscode.window.createTreeView('dockerComposeStudio.stacks', {
-    treeDataProvider: treeProvider,
   });
 
   // YAML language features
@@ -668,7 +661,6 @@ export async function activate(context: vscode.ExtensionContext) {
 
   // Register disposables
   context.subscriptions.push(
-    treeView,
     completionProvider,
     diagnosticProvider,
     statusProvider,

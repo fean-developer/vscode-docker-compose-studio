@@ -13,14 +13,14 @@ export class WebviewProvider implements vscode.Disposable {
 
   createOrShowPanel(): vscode.WebviewPanel {
     if (this.panel) {
-      this.panel.reveal(vscode.ViewColumn.One);
+      this.panel.reveal(vscode.ViewColumn.Active);
       return this.panel;
     }
 
     this.panel = vscode.window.createWebviewPanel(
       'dockerComposeStudio',
       'Docker Composer Studio',
-      vscode.ViewColumn.One,
+      vscode.ViewColumn.Active,
       {
         enableScripts: true,
         retainContextWhenHidden: true,

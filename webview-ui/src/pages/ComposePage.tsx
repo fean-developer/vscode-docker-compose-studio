@@ -313,33 +313,87 @@ function TopologyView({ services, containers }: { services: Record<string, Servi
       dependencies[serviceName] = definition.depends_on;
     } else if (definition.depends_on && typeof definition.depends_on === 'object') {
       dependencies[serviceName] = Object.keys(definition.depends_on);
+    } else {
+      dependencies[serviceName] = [];
     }
   }
+
+  const dependents = Object.fromEntries(entries.map(([serviceName]) => [serviceName, [] as string[]]));
+  for (const [serviceName, deps] of Object.entries(dependencies)) {
+    for (const dependency of deps) {
+      if (dependents[dependency]) {
+        dependents[dependency].push(serviceName);
+      }
+    }
+  }
+
+  const levelFor = (serviceName: string, visiting = new Set<string>()): number => {
+    if (visiting.has(serviceName)) { return 0; }
+    visiting.add(serviceName);
+    const localDependencies = dependencies[serviceName]?.filter((dependency) => services[dependency]) ?? [];
+    if (localDependencies.length === 0) { return 0; }
+    return Math.max(...localDependencies.map((dependency) => levelFor(dependency, new Set(visiting)) + 1));
+  };
+
+  const levels = entries.reduce<Record<number, string[]>>((acc, [serviceName]) => {
+    const level = levelFor(serviceName);
+    acc[level] = [...(acc[level] ?? []), serviceName];
+    return acc;
+  }, {});
+
+  const orderedLevels = Object.entries(levels)
+    .map(([level, serviceNames]) => ({ level: Number(level), serviceNames }))
+    .sort((a, b) => a.level - b.level);
 
   const getStatus = (serviceName: string) => containers.find((container) => container.service === serviceName)?.status ?? 'stopped';
   const borderColors: Record<string, string> = { running: 'border-accent-green', stopped: 'border-panel-border', exited: 'border-accent-red', unhealthy: 'border-accent-orange', restarting: 'border-accent-blue' };
 
   return (
-    <div className="grid grid-cols-3 gap-4">
-      {entries.map(([serviceName, definition]) => {
-        const status = getStatus(serviceName);
-        const serviceNetworks = definition.networks ?? [];
-        const serviceDependencies = dependencies[serviceName] ?? [];
-        return (
-          <div key={serviceName} className={`card border-l-4 ${borderColors[status] ?? 'border-panel-border'}`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-medium text-text-primary text-sm">{serviceName}</span>
-              <span className={`w-2.5 h-2.5 rounded-full ${status === 'running' ? 'bg-accent-green animate-pulse' : 'bg-text-muted'}`} />
-            </div>
-            <div className="space-y-1 text-xs text-text-secondary">
-              <div className="font-mono">{definition.image || 'build'}</div>
-              {definition.ports?.length ? <div>Ports: {definition.ports.join(', ')}</div> : null}
-              {serviceNetworks.length ? <div>Networks: {serviceNetworks.join(', ')}</div> : null}
-              {serviceDependencies.length ? <div>depends_on: {serviceDependencies.join(', ')}</div> : null}
+    <div className="card overflow-x-auto">
+      <div className="min-w-[760px] space-y-8">
+        <div className="flex items-center justify-between border-b border-panel-border pb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-text-primary">Organograma de dependencias</h2>
+            <p className="text-xs text-text-muted mt-1">Services mais abaixo dependem dos services acima.</p>
+          </div>
+          <span className="text-xs text-text-muted">{entries.length} services</span>
+        </div>
+
+        {orderedLevels.map(({ level, serviceNames }, index) => (
+          <div key={level} className="relative">
+            {index > 0 && <div className="absolute -top-8 left-1/2 h-8 border-l border-panel-border" />}
+            <div className="text-[11px] uppercase tracking-wide text-text-muted mb-3">Nivel {level + 1}</div>
+            <div className="flex flex-wrap justify-center gap-4">
+              {serviceNames.map((serviceName) => {
+                const definition = services[serviceName];
+                const status = getStatus(serviceName);
+                const serviceNetworks = definition.networks ?? [];
+                const serviceDependencies = dependencies[serviceName] ?? [];
+                const serviceDependents = dependents[serviceName] ?? [];
+                return (
+                  <div key={serviceName} className="relative w-64">
+                    {serviceDependencies.length > 0 && <div className="absolute -top-4 left-1/2 h-4 border-l border-panel-border" />}
+                    <div className={`rounded-md border bg-panel-card p-4 border-l-4 ${borderColors[status] ?? 'border-panel-border'}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium text-text-primary text-sm">{serviceName}</span>
+                        <span className={`w-2.5 h-2.5 rounded-full ${status === 'running' ? 'bg-accent-green animate-pulse' : 'bg-text-muted'}`} />
+                      </div>
+                      <div className="space-y-1 text-xs text-text-secondary">
+                        <div className="font-mono truncate">{definition.image || 'build'}</div>
+                        {definition.ports?.length ? <div>Ports: {definition.ports.join(', ')}</div> : null}
+                        {serviceNetworks.length ? <div>Networks: {serviceNetworks.join(', ')}</div> : null}
+                        {serviceDependencies.length ? <div>Depende de: {serviceDependencies.join(', ')}</div> : <div>Sem dependencias</div>}
+                        {serviceDependents.length ? <div>Usado por: {serviceDependents.join(', ')}</div> : null}
+                      </div>
+                    </div>
+                    {serviceDependents.length > 0 && <div className="absolute -bottom-4 left-1/2 h-4 border-l border-panel-border" />}
+                  </div>
+                );
+              })}
             </div>
           </div>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

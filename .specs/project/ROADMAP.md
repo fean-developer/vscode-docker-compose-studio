@@ -90,7 +90,9 @@
 **Compose-First Navigation** - COMPLETE
 
 - Remover Dashboard, Containers, Imagens, Redes e Volumes da navegação principal
+- Remover a TreeView lateral da extensão no VS Code
 - Abrir o webview diretamente no Compose Manager
+- Abrir o webview como painel principal expandido
 - Manter Configurações como página secundária
 
 **New Compose Flow** - COMPLETE
@@ -108,6 +110,7 @@
 - Auto-detectar múltiplos compose files
 - Selecionar compose ativo pela UI
 - Atualizar overview, YAML, resources, variables, topology, logs e builder conforme arquivo ativo
+- Mostrar topologia como organograma de dependências entre services
 
 ---
 

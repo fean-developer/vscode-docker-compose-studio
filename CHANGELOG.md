@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5] - 2026-06-21
+
+### Changed
+- Removed the VS Code TreeView contribution so the extension no longer shows a lateral stack tree
+- Open the UI in the active editor column for a wider Compose Manager experience
+- Replaced topology cards with a dependency org chart grouped by `depends_on` levels
+
 ## [0.2.4] - 2026-06-21
 
 ### Changed
