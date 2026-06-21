@@ -1,4 +1,4 @@
-# Docker Compose Studio
+# Docker Composer Studio
 
 **Vision:** Uma extensão VS Code de nível profissional para gerenciamento visual de Docker Compose — criação e seleção de múltiplos compose YAML, services, variáveis, topologia, networks, volumes, logs e ações de stack — com interface Material integrada ao tema do VS Code.
 

@@ -14,7 +14,7 @@ export class StackCommands implements vscode.Disposable {
     private readonly fileDetector: ComposeFileDetector
   ) {
     this.statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    this.statusBarItem.name = 'Docker Compose Studio';
+    this.statusBarItem.name = 'Docker Composer Studio';
   }
 
   register(context: vscode.ExtensionContext) {

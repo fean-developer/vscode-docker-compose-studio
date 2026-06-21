@@ -65,7 +65,7 @@ export class DiagnosticProvider implements vscode.Disposable {
             : vscode.DiagnosticSeverity.Information;
 
       const diagnostic = new vscode.Diagnostic(range, err.message, severity);
-      diagnostic.source = 'Docker Compose Studio';
+      diagnostic.source = 'Docker Composer Studio';
       if (err.code) {
         diagnostic.code = err.code;
       }

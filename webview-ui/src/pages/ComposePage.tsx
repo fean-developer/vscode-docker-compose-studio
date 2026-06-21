@@ -442,11 +442,11 @@ function VariablesView({ document, rawYaml, postMessage }: { document: ComposeDo
   );
 }
 
-function ResourcesView({ networks, volumes, postMessage }: { networks: Record<string, Record<string, unknown>>; volumes: Record<string, Record<string, unknown>>; postMessage: PostMessage }) {
+function ResourcesView({ networks, volumes, postMessage }: { networks: Record<string, unknown>; volumes: Record<string, unknown>; postMessage: PostMessage }) {
   return <div className="grid grid-cols-2 gap-4"><ResourcePanel title="Networks" items={networks} itemLabel="network" onAdd={(payload) => postMessage('compose:network:add', payload)} onRemove={(name) => postMessage('compose:network:remove', { name })} /><ResourcePanel title="Volumes" items={volumes} itemLabel="volume" onAdd={(payload) => postMessage('compose:volume:add', payload)} onRemove={(name) => postMessage('compose:volume:remove', { name })} /></div>;
 }
 
-function ResourcePanel({ title, items, itemLabel, onAdd, onRemove }: { title: string; items: Record<string, Record<string, unknown>>; itemLabel: string; onAdd: (payload: { name: string; driver?: string; external: boolean }) => void; onRemove: (name: string) => void }) {
+function ResourcePanel({ title, items, itemLabel, onAdd, onRemove }: { title: string; items: Record<string, unknown>; itemLabel: string; onAdd: (payload: { name: string; driver?: string; external: boolean }) => void; onRemove: (name: string) => void }) {
   const [name, setName] = useState('');
   const [driver, setDriver] = useState('');
   const [external, setExternal] = useState(false);
@@ -463,7 +463,7 @@ function ResourcePanel({ title, items, itemLabel, onAdd, onRemove }: { title: st
       <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
       <div className="space-y-2">
         {Object.entries(items).length === 0 ? <p className="text-xs text-text-muted">Nenhum {itemLabel} definido no compose.</p> : null}
-        {Object.entries(items).map(([itemName, definition]) => <div key={itemName} className="flex items-center justify-between rounded-md border border-panel-border p-3"><div><div className="font-medium text-text-primary text-sm">{itemName}</div><div className="text-xs text-text-muted font-mono">{JSON.stringify(definition)}</div></div><button onClick={() => onRemove(itemName)} className="p-1.5 rounded-md text-accent-red hover:bg-panel-card-hover" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button></div>)}
+        {Object.entries(items).map(([itemName, definition]) => <div key={itemName} className="flex items-center justify-between rounded-md border border-panel-border p-3"><div><div className="font-medium text-text-primary text-sm">{itemName}</div><div className="text-xs text-text-muted font-mono">{formatResourceDefinition(definition)}</div></div><button onClick={() => onRemove(itemName)} className="p-1.5 rounded-md text-accent-red hover:bg-panel-card-hover" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button></div>)}
       </div>
       <div className="border-t border-panel-border pt-4 space-y-2">
         <input value={name} onChange={(event) => setName(event.target.value)} placeholder={`Nome do ${itemLabel}`} className="input-field" />
@@ -473,6 +473,16 @@ function ResourcePanel({ title, items, itemLabel, onAdd, onRemove }: { title: st
       </div>
     </section>
   );
+}
+
+function formatResourceDefinition(definition: unknown): string {
+  if (definition === null || definition === undefined) {
+    return 'configuracao padrao';
+  }
+  if (typeof definition === 'object' && Object.keys(definition as Record<string, unknown>).length === 0) {
+    return 'configuracao padrao';
+  }
+  return JSON.stringify(definition);
 }
 
 function YamlView({ rawYaml, postMessage }: { rawYaml: string; postMessage: PostMessage }) {

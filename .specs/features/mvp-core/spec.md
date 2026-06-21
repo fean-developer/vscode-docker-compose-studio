@@ -39,7 +39,7 @@ Explicitamente excluído para MVP. Documentado para prevenir scope creep.
 
 **Acceptance Criteria**:
 
-1. WHEN user installs extension THEN VS Code SHALL show "Docker Compose Studio" icon in Activity Bar
+1. WHEN user installs extension THEN VS Code SHALL show "Docker Composer Studio" icon in Activity Bar
 2. WHEN user clicks the icon THEN VS Code SHALL open a sidebar with compose project information
 3. WHEN workspace contains a compose file THEN extension SHALL detect and list it automatically
 4. WHEN workspace has no compose file THEN extension SHALL show empty state with "Create Compose" action
@@ -151,7 +151,7 @@ Explicitamente excluído para MVP. Documentado para prevenir scope creep.
 
 **Acceptance Criteria**:
 
-1. WHEN user opens Docker Compose Studio panel THEN extension SHALL show tabs: Overview, Services, Logs, Builder
+1. WHEN user opens Docker Composer Studio panel THEN extension SHALL show tabs: Overview, Services, Logs, Builder
 2. WHEN user switches tabs THEN content SHALL load without losing state
 3. WHEN VS Code theme changes THEN webview SHALL adapt colors accordingly
 4. WHEN webview is closed and reopened THEN state SHALL be restored
@@ -217,7 +217,7 @@ Explicitamente excluído para MVP. Documentado para prevenir scope creep.
 | DCS-08 | P2: Multi-File Support | - | Pending |
 | DCS-09 | P3: Custom Compose Command | - | Pending |
 
-**ID format:** `DCS-[NUMBER]` (Docker Compose Studio)
+**ID format:** `DCS-[NUMBER]` (Docker Composer Studio)
 
 **Status values:** Pending → In Design → In Tasks → Implementing → Verified
 

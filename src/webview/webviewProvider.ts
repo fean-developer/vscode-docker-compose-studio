@@ -19,7 +19,7 @@ export class WebviewProvider implements vscode.Disposable {
 
     this.panel = vscode.window.createWebviewPanel(
       'dockerComposeStudio',
-      'Docker Compose Studio',
+      'Docker Composer Studio',
       vscode.ViewColumn.One,
       {
         enableScripts: true,
@@ -74,7 +74,7 @@ export class WebviewProvider implements vscode.Disposable {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};">
   <link rel="stylesheet" href="${styleUri}">
-  <title>Docker Compose Studio</title>
+  <title>Docker Composer Studio</title>
 </head>
 <body>
   <div id="root"></div>

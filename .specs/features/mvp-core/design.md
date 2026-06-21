@@ -1,4 +1,4 @@
-# Docker Compose Studio — Design
+# Docker Composer Studio - Design
 
 **Spec**: `.specs/features/mvp-core/spec.md`
 **Status**: Implemented (v0.2.0)
@@ -70,7 +70,7 @@ graph TD
 
 ```
 ┌──────────────────────────────────────────────┐
-│ DOCKER STUDIO (sidebar)  │  Main Content     │
+│ DOCKER COMPOSER STUDIO   │  Main Content     │
 │                           │                   │
 │  Dashboard               │  [Active Page]     │
 │  Containers              │                    │

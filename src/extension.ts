@@ -233,7 +233,7 @@ export async function activate(context: vscode.ExtensionContext) {
           const all = await dockerService.listAllContainers();
           webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
           if (all.length === 0) {
-            console.log('[Docker Studio] containers:list returned 0 containers');
+            console.log('[Docker Composer Studio] containers:list returned 0 containers');
           }
           break;
         }
@@ -350,7 +350,7 @@ export async function activate(context: vscode.ExtensionContext) {
           if (payload.autoDetectFiles !== undefined) {
             await settings.update('autoDetectFiles', payload.autoDetectFiles, vscode.ConfigurationTarget.Workspace);
           }
-          vscode.window.showInformationMessage('Docker Compose Studio settings saved.');
+          vscode.window.showInformationMessage('Docker Composer Studio settings saved.');
           break;
         }
 

@@ -1,4 +1,4 @@
-# Docker Compose Studio
+# Docker Composer Studio
 
 > Gerenciador visual de Docker Compose integrado ao VS Code — crie, selecione, visualize, edite e administre múltiplos arquivos compose YAML em uma interface Material.
 
@@ -14,6 +14,7 @@
 - **Services** — Cards expandíveis com detalhes e ações start/stop/restart/logs por serviço
 - **Variáveis** — Listagem de `environment` e `env_file` filtrada pelo service selecionado, com adição de variável no service ativo
 - **Resources** — Gerenciamento de top-level `networks` e `volumes` do YAML
+- **Volumes padrão** — Volumes declarados sem configuração aparecem como `configuracao padrao`, em vez de `null`
 - **YAML** — Visualização e edição do compose bruto com save-to-file
 - **Logs** — Streaming em tempo real com filtro e colorização por nível
 - **Builder** — Editor visual de services com formulário e CRUD

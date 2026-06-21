@@ -21,7 +21,7 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
         <div className="flex items-center gap-2">
           <Layers className="w-5 h-5 text-accent-blue" />
           <span className="text-sm font-semibold tracking-wide text-text-primary">
-            Docker Studio
+            Docker Composer Studio
           </span>
         </div>
       </div>
@@ -63,7 +63,7 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-panel-border">
-        <span className="text-[10px] text-text-muted">Docker Compose Studio v0.2.0</span>
+        <span className="text-[10px] text-text-muted">Docker Composer Studio v0.2.4</span>
       </div>
     </aside>
   );

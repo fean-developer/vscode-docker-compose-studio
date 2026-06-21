@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.4] - 2026-06-21
+
+### Changed
+- Rename visible product branding from Docker Studio/Docker Compose Studio to Docker Composer Studio
+- Show compose resources with null/empty definitions as `configuracao padrao` instead of raw `null`
+
 ## [0.2.3] - 2026-06-21
 
 ### Changed
