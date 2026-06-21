@@ -38,7 +38,8 @@
 
 A interface usa design dark-theme moderno com:
 - Sidebar focada em Compose Manager e Configurações
-- Webview aberto como painel principal expandido, sem TreeView lateral da extensão
+- Ícone na Activity Bar com launcher para abrir o Compose Manager
+- Webview aberto como painel principal expandido, sem TreeView lateral de stacks
 - Cards com bordas coloridas por tipo
 - Tabelas e formulários interativos com ações inline
 - Cores e superfícies baseadas nas variáveis de tema do VS Code

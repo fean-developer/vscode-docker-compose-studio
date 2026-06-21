@@ -91,6 +91,7 @@
 
 - Remover Dashboard, Containers, Imagens, Redes e Volumes da navegação principal
 - Remover a TreeView lateral da extensão no VS Code
+- Manter ícone na Activity Bar como launcher simples para abrir a UI
 - Abrir o webview diretamente no Compose Manager
 - Abrir o webview como painel principal expandido
 - Manter Configurações como página secundária

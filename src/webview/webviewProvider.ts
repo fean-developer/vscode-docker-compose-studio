@@ -3,6 +3,53 @@ import * as path from 'path';
 import * as fs from 'fs';
 import type { WebviewMessage } from '../types';
 
+export class LauncherViewProvider implements vscode.WebviewViewProvider {
+  static readonly viewType = 'dockerComposeStudio.launcher';
+  private openedFromActivityBar = false;
+
+  resolveWebviewView(webviewView: vscode.WebviewView): void {
+    webviewView.webview.options = { enableScripts: true };
+    webviewView.webview.html = this.getLauncherHtml();
+
+    webviewView.webview.onDidReceiveMessage((message) => {
+      if (message?.command === 'open') {
+        vscode.commands.executeCommand('dockerComposeStudio.openPanel');
+      }
+    });
+
+    if (!this.openedFromActivityBar) {
+      this.openedFromActivityBar = true;
+      setTimeout(() => vscode.commands.executeCommand('dockerComposeStudio.openPanel'), 100);
+    }
+  }
+
+  private getLauncherHtml(): string {
+    const nonce = getNonce();
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <style>
+    body { padding: 16px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); }
+    button { width: 100%; padding: 8px 10px; cursor: pointer; border-radius: 4px; border: 1px solid var(--vscode-button-border, transparent); color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+    button:hover { background: var(--vscode-button-hoverBackground); }
+    p { color: var(--vscode-descriptionForeground); font-size: 12px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <button id="open">Abrir Docker Composer Studio</button>
+  <p>Use este launcher para abrir o Compose Manager como painel principal.</p>
+  <script nonce="${nonce}">
+    const vscode = acquireVsCodeApi();
+    document.getElementById('open').addEventListener('click', () => vscode.postMessage({ command: 'open' }));
+  </script>
+</body>
+</html>`;
+  }
+}
+
 export class WebviewProvider implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private readonly _onMessage = new vscode.EventEmitter<WebviewMessage>();

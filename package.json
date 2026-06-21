@@ -2,7 +2,7 @@
   "name": "docker-compose-studio",
   "displayName": "Docker Composer Studio",
   "description": "Gerenciar, visualizar, editar e executar Docker Compose stacks via GUI integrada ao VS Code",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "publisher": "fean",
   "license": "MIT",
   "engines": {
@@ -59,6 +59,33 @@
         "icon": "$(window)"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "dockerComposeStudio",
+          "title": "Docker Composer Studio",
+          "icon": "$(layers)"
+        }
+      ]
+    },
+    "views": {
+      "dockerComposeStudio": [
+        {
+          "id": "dockerComposeStudio.launcher",
+          "name": "Compose Manager",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "dockerComposeStudio.openPanel",
+          "when": "view == dockerComposeStudio.launcher",
+          "group": "navigation@1"
+        }
+      ]
+    },
     "configuration": {
       "title": "Docker Composer Studio",
       "properties": {

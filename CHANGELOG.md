@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.6] - 2026-06-21
+
+### Added
+- Restored the Activity Bar entry as a lightweight launcher for Docker Composer Studio
+- Added `onView:dockerComposeStudio.launcher` activation so the icon can start the UI
+
+### Changed
+- Activity Bar launcher opens the expanded Compose Manager panel without showing the old stack TreeView
+
 ## [0.2.5] - 2026-06-21
 
 ### Changed

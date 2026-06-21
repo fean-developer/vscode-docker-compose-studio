@@ -10,7 +10,7 @@ import { StatusProvider } from './providers/statusProvider';
 import { LogProvider } from './providers/logProvider';
 import { ComposeFileDetector } from './utils/fileUtils';
 import { StackCommands } from './commands/stackCommands';
-import { WebviewProvider } from './webview/webviewProvider';
+import { LauncherViewProvider, WebviewProvider } from './webview/webviewProvider';
 import { FROM_WEBVIEW, TO_WEBVIEW } from './webview/messages';
 import { getConfig, onConfigChange } from './utils/config';
 
@@ -659,6 +659,11 @@ export async function activate(context: vscode.ExtensionContext) {
     }, 500);
   });
 
+  const launcherViewProvider = vscode.window.registerWebviewViewProvider(
+    LauncherViewProvider.viewType,
+    new LauncherViewProvider()
+  );
+
   // Register disposables
   context.subscriptions.push(
     completionProvider,
@@ -669,6 +674,7 @@ export async function activate(context: vscode.ExtensionContext) {
     stackCommands,
     webviewProvider,
     openPanelCmd,
+    launcherViewProvider,
     configWatcher,
   );
 }
