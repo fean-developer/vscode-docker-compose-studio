@@ -1,6 +1,9 @@
 import { spawn, ChildProcess } from 'child_process';
 import * as path from 'path';
-import type { CommandResult, ComposeOptions, ContainerInfo, ContainerStatus, DownOptions, PortMapping } from '../types';
+import type {
+  CommandResult, ComposeOptions, ContainerInfo, ContainerStatus, DownOptions,
+  PortMapping, DockerSystemInfo, DockerImage, DockerNetwork, DockerVolume, DockerContainer
+} from '../types';
 
 const TIMEOUT_MS = 30_000;
 
@@ -221,5 +224,221 @@ export class DockerService {
       }
     }
     return mappings;
+  }
+
+  // --- Docker System Commands ---
+
+  async getSystemInfo(): Promise<DockerSystemInfo> {
+    const result = await this.runDockerCommand(['system', 'info', '--format', '{{json .}}']);
+    const vResult = await this.runDockerCommand(['version', '--format', '{{json .}}']);
+
+    let info: DockerSystemInfo = {
+      hostname: '', dockerVersion: '', apiVersion: '', os: '',
+      architecture: '', cpus: 0, memory: '', storageDriver: '',
+      containersRunning: 0, containersStopped: 0, containersPaused: 0, images: 0,
+    };
+
+    if (result.success) {
+      try {
+        const raw = JSON.parse(result.stdout.trim());
+        info.hostname = raw.Name || '';
+        info.os = raw.OperatingSystem || '';
+        info.architecture = raw.Architecture || '';
+        info.cpus = raw.NCPU || 0;
+        info.memory = this.formatBytes(raw.MemTotal || 0);
+        info.storageDriver = raw.Driver || '';
+        info.containersRunning = raw.ContainersRunning || 0;
+        info.containersStopped = raw.ContainersStopped || 0;
+        info.containersPaused = raw.ContainersPaused || 0;
+        info.images = raw.Images || 0;
+      } catch {
+        // ignore parse errors
+      }
+    }
+
+    if (vResult.success) {
+      try {
+        const raw = JSON.parse(vResult.stdout.trim());
+        info.dockerVersion = raw.Server?.Version || raw.Client?.Version || '';
+        info.apiVersion = raw.Server?.ApiVersion || raw.Client?.ApiVersion || '';
+      } catch {
+        // ignore parse errors
+      }
+    }
+
+    return info;
+  }
+
+  async listAllContainers(): Promise<DockerContainer[]> {
+    const result = await this.runDockerCommand([
+      'ps', '-a', '--format', '{{json .}}'
+    ]);
+    if (!result.success || !result.stdout.trim()) {
+      return [];
+    }
+    const containers: DockerContainer[] = [];
+    for (const line of result.stdout.trim().split('\n')) {
+      if (!line.trim()) { continue; }
+      try {
+        const raw = JSON.parse(line);
+        containers.push({
+          id: (raw.ID || '').substring(0, 12),
+          name: (raw.Names || '').replace(/^\//, ''),
+          image: raw.Image || '',
+          status: raw.Status || '',
+          state: this.parseStatus(raw.State || raw.Status || ''),
+          ports: raw.Ports || '',
+          created: raw.CreatedAt || raw.RunningFor || '',
+        });
+      } catch {
+        // skip
+      }
+    }
+    return containers;
+  }
+
+  async listImages(): Promise<DockerImage[]> {
+    const result = await this.runDockerCommand([
+      'images', '--format', '{{json .}}'
+    ]);
+    if (!result.success || !result.stdout.trim()) {
+      return [];
+    }
+    const images: DockerImage[] = [];
+    for (const line of result.stdout.trim().split('\n')) {
+      if (!line.trim()) { continue; }
+      try {
+        const raw = JSON.parse(line);
+        images.push({
+          id: (raw.ID || '').substring(0, 12),
+          repository: raw.Repository || '',
+          tag: raw.Tag || '',
+          size: raw.Size || '',
+          created: raw.CreatedSince || raw.CreatedAt || '',
+        });
+      } catch {
+        // skip
+      }
+    }
+    return images;
+  }
+
+  async listNetworks(): Promise<DockerNetwork[]> {
+    const result = await this.runDockerCommand([
+      'network', 'ls', '--format', '{{json .}}'
+    ]);
+    if (!result.success || !result.stdout.trim()) {
+      return [];
+    }
+    const networks: DockerNetwork[] = [];
+    for (const line of result.stdout.trim().split('\n')) {
+      if (!line.trim()) { continue; }
+      try {
+        const raw = JSON.parse(line);
+        networks.push({
+          id: (raw.ID || '').substring(0, 12),
+          name: raw.Name || '',
+          driver: raw.Driver || '',
+          scope: raw.Scope || '',
+        });
+      } catch {
+        // skip
+      }
+    }
+    return networks;
+  }
+
+  async listVolumes(): Promise<DockerVolume[]> {
+    const result = await this.runDockerCommand([
+      'volume', 'ls', '--format', '{{json .}}'
+    ]);
+    if (!result.success || !result.stdout.trim()) {
+      return [];
+    }
+    const volumes: DockerVolume[] = [];
+    for (const line of result.stdout.trim().split('\n')) {
+      if (!line.trim()) { continue; }
+      try {
+        const raw = JSON.parse(line);
+        volumes.push({
+          name: raw.Name || '',
+          driver: raw.Driver || '',
+          mountpoint: raw.Mountpoint || '',
+        });
+      } catch {
+        // skip
+      }
+    }
+    return volumes;
+  }
+
+  async pullImage(imageName: string): Promise<CommandResult> {
+    return this.runDockerCommand(['pull', imageName]);
+  }
+
+  async removeImage(imageId: string): Promise<CommandResult> {
+    return this.runDockerCommand(['rmi', imageId]);
+  }
+
+  async startContainer(containerId: string): Promise<CommandResult> {
+    return this.runDockerCommand(['start', containerId]);
+  }
+
+  async stopContainer(containerId: string): Promise<CommandResult> {
+    return this.runDockerCommand(['stop', containerId]);
+  }
+
+  async restartContainer(containerId: string): Promise<CommandResult> {
+    return this.runDockerCommand(['restart', containerId]);
+  }
+
+  async removeContainer(containerId: string, force = false): Promise<CommandResult> {
+    const args = ['rm'];
+    if (force) { args.push('-f'); }
+    args.push(containerId);
+    return this.runDockerCommand(args);
+  }
+
+  async removeNetwork(networkId: string): Promise<CommandResult> {
+    return this.runDockerCommand(['network', 'rm', networkId]);
+  }
+
+  async removeVolume(volumeName: string): Promise<CommandResult> {
+    return this.runDockerCommand(['volume', 'rm', volumeName]);
+  }
+
+  getContainerLogs(containerId: string, tail = 200): ChildProcess {
+    return spawn('docker', ['logs', '-f', '--tail', String(tail), containerId], {
+      shell: true,
+    });
+  }
+
+  private runDockerCommand(args: string[]): Promise<CommandResult> {
+    return new Promise((resolve) => {
+      const child = spawn('docker', args, { shell: true });
+      let stdout = '';
+      let stderr = '';
+      child.stdout?.on('data', (data: Buffer) => { stdout += data.toString(); });
+      child.stderr?.on('data', (data: Buffer) => { stderr += data.toString(); });
+      const timeout = setTimeout(() => {
+        child.kill('SIGTERM');
+        resolve({ success: false, stdout, stderr: stderr + '\nCommand timed out', exitCode: -1 });
+      }, TIMEOUT_MS);
+      child.on('close', (code) => {
+        clearTimeout(timeout);
+        resolve({ success: code === 0, stdout, stderr, exitCode: code ?? -1 });
+      });
+      child.on('error', (err) => {
+        clearTimeout(timeout);
+        resolve({ success: false, stdout, stderr: err.message, exitCode: -1 });
+      });
+    });
+  }
+
+  private formatBytes(bytes: number): string {
+    if (bytes === 0) { return '0 B'; }
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return (bytes / Math.pow(1024, i)).toFixed(2) + ' ' + units[i];
   }
 }

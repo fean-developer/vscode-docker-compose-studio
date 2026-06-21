@@ -5,20 +5,41 @@
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--vscode-editor-background);
-  color: var(--vscode-editor-foreground);
-  font-family: var(--vscode-font-family);
-  font-size: var(--vscode-font-size);
+  background-color: #0d1117;
+  color: #e6edf3;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
 }
 
 @layer components {
   .input-field {
-    @apply w-full px-2 py-1 text-sm rounded;
-    background-color: var(--vscode-input-background);
-    color: var(--vscode-input-foreground);
-    border: 1px solid var(--vscode-input-border, transparent);
+    @apply w-full px-3 py-2 text-sm rounded-md;
+    background-color: #0d1117;
+    color: #e6edf3;
+    border: 1px solid #30363d;
   }
   .input-field:focus {
-    outline: 1px solid var(--vscode-focusBorder);
+    outline: none;
+    border-color: #00e5ff;
+  }
+  .input-field::placeholder {
+    color: #484f58;
   }
 }

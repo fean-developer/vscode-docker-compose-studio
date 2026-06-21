@@ -89,7 +89,7 @@ export async function activate(context: vscode.ExtensionContext) {
       const doc = yamlService.parse(content);
       webviewProvider.postMessage({
         command: TO_WEBVIEW.COMPOSE_UPDATE,
-        data: { document: doc, activeFile: file },
+        payload: { document: doc, activeFile: file },
       });
     } catch {
       // File read error — skip
@@ -98,100 +98,227 @@ export async function activate(context: vscode.ExtensionContext) {
 
   webviewProvider.onMessage(async (msg) => {
     const file = getActiveFile();
-    if (!file && msg.command !== FROM_WEBVIEW.STATUS_GET && msg.command !== FROM_WEBVIEW.COMPOSE_GET) {
-      webviewProvider.postMessage({
-        command: TO_WEBVIEW.ERROR,
-        data: { message: 'No compose file detected in workspace.' },
-      });
-      return;
-    }
+    const payload: any = msg.payload ?? {};
 
     try {
       switch (msg.command) {
-        case FROM_WEBVIEW.STACK_START: {
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'start' } });
-          await dockerService.composeUp(file!, msg.data);
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'start' } });
+        // --- Dashboard ---
+        case FROM_WEBVIEW.DASHBOARD_GET: {
+          const [sysInfo, allContainers, imgs, nets, vols] = await Promise.all([
+            dockerService.getSystemInfo(),
+            dockerService.listAllContainers(),
+            dockerService.listImages(),
+            dockerService.listNetworks(),
+            dockerService.listVolumes(),
+          ]);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.SYSTEM_INFO_UPDATE, payload: sysInfo });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: allContainers });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
           break;
         }
-        case FROM_WEBVIEW.STACK_STOP: {
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'stop' } });
-          await dockerService.composeStop(file!, msg.data?.services);
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'stop' } });
+        case FROM_WEBVIEW.SYSTEM_INFO_GET: {
+          const info = await dockerService.getSystemInfo();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.SYSTEM_INFO_UPDATE, payload: info });
           break;
         }
-        case FROM_WEBVIEW.STACK_DOWN: {
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'down' } });
-          await dockerService.composeDown(file!, msg.data);
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'down' } });
+
+        // --- Container management ---
+        case FROM_WEBVIEW.CONTAINERS_LIST: {
+          const all = await dockerService.listAllContainers();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
           break;
         }
-        case FROM_WEBVIEW.STACK_RESTART: {
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'restart' } });
-          await dockerService.composeRestart(file!, msg.data?.services);
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'restart' } });
+        case FROM_WEBVIEW.CONTAINER_START: {
+          await dockerService.startContainer(payload.containerId);
+          const all = await dockerService.listAllContainers();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
           break;
         }
-        case FROM_WEBVIEW.STACK_BUILD: {
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, data: { operation: 'build' } });
-          await dockerService.composeBuild(file!, msg.data?.services);
-          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, data: { operation: 'build' } });
+        case FROM_WEBVIEW.CONTAINER_STOP: {
+          await dockerService.stopContainer(payload.containerId);
+          const all = await dockerService.listAllContainers();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
           break;
         }
-        case FROM_WEBVIEW.STACK_SCALE: {
-          const { service, replicas } = msg.data ?? {};
-          if (service && replicas !== undefined) {
-            await dockerService.composeScale(file!, service, replicas);
+        case FROM_WEBVIEW.CONTAINER_RESTART: {
+          await dockerService.restartContainer(payload.containerId);
+          const all = await dockerService.listAllContainers();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
+          break;
+        }
+        case FROM_WEBVIEW.CONTAINER_REMOVE: {
+          await dockerService.removeContainer(payload.containerId, true);
+          const all = await dockerService.listAllContainers();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: all });
+          break;
+        }
+
+        // --- Images ---
+        case FROM_WEBVIEW.IMAGES_LIST: {
+          const imgs = await dockerService.listImages();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+          break;
+        }
+        case FROM_WEBVIEW.IMAGE_PULL: {
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'pulling' });
+          await dockerService.pullImage(payload.imageName);
+          const imgs = await dockerService.listImages();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'pulling' });
+          break;
+        }
+        case FROM_WEBVIEW.IMAGE_REMOVE: {
+          await dockerService.removeImage(payload.imageId);
+          const imgs = await dockerService.listImages();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+          break;
+        }
+
+        // --- Networks ---
+        case FROM_WEBVIEW.NETWORKS_LIST: {
+          const nets = await dockerService.listNetworks();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
+          break;
+        }
+        case FROM_WEBVIEW.NETWORK_REMOVE: {
+          await dockerService.removeNetwork(payload.networkId);
+          const nets = await dockerService.listNetworks();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
+          break;
+        }
+
+        // --- Volumes ---
+        case FROM_WEBVIEW.VOLUMES_LIST: {
+          const vols = await dockerService.listVolumes();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
+          break;
+        }
+        case FROM_WEBVIEW.VOLUME_REMOVE: {
+          await dockerService.removeVolume(payload.volumeName);
+          const vols = await dockerService.listVolumes();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
+          break;
+        }
+
+        // --- Compose files ---
+        case FROM_WEBVIEW.COMPOSE_FILES_LIST: {
+          webviewProvider.postMessage({
+            command: TO_WEBVIEW.COMPOSE_FILES_UPDATE,
+            payload: fileDetector.getFiles(),
+          });
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_FILE_SELECT: {
+          const selectedFile = payload.file;
+          if (selectedFile) {
+            statusProvider.startPolling(selectedFile, getConfig().pollingInterval);
+            sendComposeUpdate();
           }
           break;
         }
+
+        // --- Stack operations ---
+        case FROM_WEBVIEW.STACK_START: {
+          if (!file) { break; }
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'start' });
+          await dockerService.composeUp(file, payload);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'start' });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_STOP: {
+          if (!file) { break; }
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'stop' });
+          await dockerService.composeStop(file, payload?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'stop' });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_DOWN: {
+          if (!file) { break; }
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'down' });
+          await dockerService.composeDown(file, payload);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'down' });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_RESTART: {
+          if (!file) { break; }
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'restart' });
+          await dockerService.composeRestart(file, payload?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'restart' });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_BUILD: {
+          if (!file) { break; }
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'build' });
+          await dockerService.composeBuild(file, payload?.services);
+          webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'build' });
+          break;
+        }
+        case FROM_WEBVIEW.STACK_SCALE: {
+          if (!file) { break; }
+          const { service, replicas } = payload;
+          if (service && replicas !== undefined) {
+            await dockerService.composeScale(file, service, replicas);
+          }
+          break;
+        }
+
+        // --- Logs ---
         case FROM_WEBVIEW.LOGS_START: {
-          const service = msg.data?.service;
-          if (service) {
-            // Send history first
-            const history = logProvider.getHistory(service);
-            webviewProvider.postMessage({ command: TO_WEBVIEW.LOG_HISTORY, data: { service, entries: history } });
-            logProvider.startStreaming(file!, service);
+          if (!file) { break; }
+          const logService = payload.service;
+          if (logService) {
+            const history = logProvider.getHistory(logService);
+            webviewProvider.postMessage({ command: TO_WEBVIEW.LOG_HISTORY, payload: { service: logService, entries: history } });
+            logProvider.startStreaming(file, logService);
           }
           break;
         }
         case FROM_WEBVIEW.LOGS_STOP: {
-          const service = msg.data?.service;
-          if (service) {
-            logProvider.stopStreaming(service);
+          const logService = payload.service;
+          if (logService) {
+            logProvider.stopStreaming(logService);
           }
           break;
         }
+
+        // --- Service CRUD ---
         case FROM_WEBVIEW.SERVICE_ADD: {
-          const content = fs.readFileSync(file!, 'utf-8');
-          const { name, ...definition } = msg.data ?? {};
+          if (!file) { break; }
+          const content = fs.readFileSync(file, 'utf-8');
+          const { name, ...definition } = payload;
           if (name) {
             const updated = yamlService.addService(content, name, definition);
-            fs.writeFileSync(file!, updated, 'utf-8');
+            fs.writeFileSync(file, updated, 'utf-8');
             sendComposeUpdate();
           }
           break;
         }
         case FROM_WEBVIEW.SERVICE_UPDATE: {
-          const content = fs.readFileSync(file!, 'utf-8');
-          const { name, changes } = msg.data ?? {};
+          if (!file) { break; }
+          const content = fs.readFileSync(file, 'utf-8');
+          const { name, changes } = payload;
           if (name && changes) {
             const updated = yamlService.updateService(content, name, changes);
-            fs.writeFileSync(file!, updated, 'utf-8');
+            fs.writeFileSync(file, updated, 'utf-8');
             sendComposeUpdate();
           }
           break;
         }
         case FROM_WEBVIEW.SERVICE_REMOVE: {
-          const content = fs.readFileSync(file!, 'utf-8');
-          const { name } = msg.data ?? {};
+          if (!file) { break; }
+          const content = fs.readFileSync(file, 'utf-8');
+          const { name } = payload;
           if (name) {
             const updated = yamlService.removeService(content, name);
-            fs.writeFileSync(file!, updated, 'utf-8');
+            fs.writeFileSync(file, updated, 'utf-8');
             sendComposeUpdate();
           }
           break;
         }
+
+        // --- Data requests ---
         case FROM_WEBVIEW.COMPOSE_GET: {
           sendComposeUpdate();
           break;
@@ -199,14 +326,14 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.STATUS_GET: {
           webviewProvider.postMessage({
             command: TO_WEBVIEW.CONTAINERS_UPDATE,
-            data: statusProvider.getContainers(),
+            payload: statusProvider.getContainers(),
           });
           break;
         }
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      webviewProvider.postMessage({ command: TO_WEBVIEW.ERROR, data: { message } });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.ERROR, payload: { message } });
     }
   });
 
@@ -214,7 +341,7 @@ export async function activate(context: vscode.ExtensionContext) {
   statusProvider.onStatusChange((containers) => {
     webviewProvider.postMessage({
       command: TO_WEBVIEW.CONTAINERS_UPDATE,
-      data: containers,
+      payload: containers,
     });
   });
 
@@ -222,18 +349,35 @@ export async function activate(context: vscode.ExtensionContext) {
   logProvider.onLogLine((entry) => {
     webviewProvider.postMessage({
       command: TO_WEBVIEW.LOG_LINE,
-      data: entry,
+      payload: entry,
     });
   });
 
   // Open panel command
-  const openPanelCmd = vscode.commands.registerCommand('dockerComposeStudio.openPanel', () => {
+  const openPanelCmd = vscode.commands.registerCommand('dockerComposeStudio.openPanel', async () => {
     webviewProvider.createOrShowPanel();
-    // Send initial data
+    // Send initial dashboard data
+    try {
+      const [sysInfo, allContainers, imgs, nets, vols] = await Promise.all([
+        dockerService.getSystemInfo(),
+        dockerService.listAllContainers(),
+        dockerService.listImages(),
+        dockerService.listNetworks(),
+        dockerService.listVolumes(),
+      ]);
+      webviewProvider.postMessage({ command: TO_WEBVIEW.SYSTEM_INFO_UPDATE, payload: sysInfo });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.ALL_CONTAINERS_UPDATE, payload: allContainers });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
+      webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: fileDetector.getFiles() });
+    } catch {
+      // ignore init errors
+    }
     sendComposeUpdate();
     webviewProvider.postMessage({
       command: TO_WEBVIEW.CONTAINERS_UPDATE,
-      data: statusProvider.getContainers(),
+      payload: statusProvider.getContainers(),
     });
   });
 

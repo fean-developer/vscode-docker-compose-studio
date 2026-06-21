@@ -1,18 +1,42 @@
 /** Message commands from Webview → Extension Host */
 export const FROM_WEBVIEW = {
+  // Stack operations
   STACK_START: 'stack:start',
   STACK_STOP: 'stack:stop',
   STACK_DOWN: 'stack:down',
   STACK_RESTART: 'stack:restart',
   STACK_BUILD: 'stack:build',
   STACK_SCALE: 'stack:scale',
+  // Log operations
   LOGS_START: 'logs:start',
   LOGS_STOP: 'logs:stop',
+  // Service CRUD
   SERVICE_ADD: 'service:add',
   SERVICE_UPDATE: 'service:update',
   SERVICE_REMOVE: 'service:remove',
+  // Data requests
   COMPOSE_GET: 'compose:get',
   STATUS_GET: 'status:get',
+  // Dashboard
+  DASHBOARD_GET: 'dashboard:get',
+  SYSTEM_INFO_GET: 'system:info',
+  // Docker management
+  CONTAINERS_LIST: 'containers:list',
+  CONTAINER_START: 'container:start',
+  CONTAINER_STOP: 'container:stop',
+  CONTAINER_RESTART: 'container:restart',
+  CONTAINER_REMOVE: 'container:remove',
+  CONTAINER_LOGS: 'container:logs',
+  IMAGES_LIST: 'images:list',
+  IMAGE_PULL: 'image:pull',
+  IMAGE_REMOVE: 'image:remove',
+  NETWORKS_LIST: 'networks:list',
+  NETWORK_REMOVE: 'network:remove',
+  VOLUMES_LIST: 'volumes:list',
+  VOLUME_REMOVE: 'volume:remove',
+  // Compose files
+  COMPOSE_FILES_LIST: 'compose:files:list',
+  COMPOSE_FILE_SELECT: 'compose:file:select',
 } as const;
 
 /** Message commands from Extension Host → Webview */
@@ -24,4 +48,14 @@ export const TO_WEBVIEW = {
   OPERATION_START: 'operation:start',
   OPERATION_END: 'operation:end',
   ERROR: 'error',
+  // Dashboard data
+  DASHBOARD_UPDATE: 'dashboard:update',
+  SYSTEM_INFO_UPDATE: 'system:info:update',
+  // Docker management data
+  ALL_CONTAINERS_UPDATE: 'all:containers:update',
+  IMAGES_UPDATE: 'images:update',
+  NETWORKS_UPDATE: 'networks:update',
+  VOLUMES_UPDATE: 'volumes:update',
+  // Compose files
+  COMPOSE_FILES_UPDATE: 'compose:files:update',
 } as const;

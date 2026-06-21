@@ -1,18 +1,20 @@
 # Docker Compose Studio
 
-**Vision:** Uma extensão VS Code de nível profissional que substitui a necessidade de CLI para gerenciar Docker Compose stacks, oferecendo uma GUI moderna, interativa e integrada ao editor.
+**Vision:** Uma extensão VS Code de nível profissional que oferece um dashboard Docker completo — containers, imagens, redes, volumes e compose — com interface moderna estilo painel de controle, interatividade total, auto-detecção de compose files e suporte a registries.
 
-**For:** Desenvolvedores e engenheiros DevOps que trabalham com aplicações multi-contêiner via Docker Compose.
+**For:** Desenvolvedores e engenheiros DevOps que trabalham com Docker e Docker Compose.
 
-**Solves:** Eliminar a fricção de gerenciar stacks Docker Compose exclusivamente via terminal, oferecendo experiência visual superior ao Docker Desktop com foco em workflow DevOps real.
+**Solves:** Eliminar a fricção de gerenciar Docker exclusivamente via terminal, oferecendo um dashboard visual moderno e completo que supera o Docker Desktop em produtividade e integração com o editor.
 
 ## Goals
 
-- Gerenciar Docker Compose stacks 100% via GUI sem necessidade de terminal
+- Dashboard Docker completo com Node Info, containers, imagens, redes e volumes
+- Gerenciamento interativo de containers (start, stop, restart, remove, logs, exec)
+- Gerenciamento de imagens com pull, remove e conexão a registries (Docker Hub, ACR, ECR, etc.)
+- Visualização topológica de compose stacks (services, networks, dependencies)
+- Auto-detecção de compose files com seleção de repositório/diretório
+- Interface moderna dark-theme com sidebar navegável e cards informativos
 - Sincronização bidirecional YAML ↔ UI em tempo real
-- Monitoramento e logs integrados com streaming em tempo real
-- Builder visual (low-code) que gera YAML válido
-- Experiência visual superior ao Docker Desktop para workflows de desenvolvimento
 
 ## Tech Stack
 
@@ -23,46 +25,48 @@
 - UI: React 18+ (Webview)
 - State: Zustand
 - Styling: Tailwind CSS
+- Icons: Lucide React (modern icon library)
 
 **Key dependencies:**
 
 - VS Code Webview API (frontend panels)
-- VS Code Terminal API (execução de comandos)
-- Docker CLI / Docker Engine API (integração Docker)
-- React Flow ou D3.js (graph visualization)
+- Docker CLI (docker + docker compose)
 - YAML parser (yaml library)
 
 ## Scope
 
-**v1 (MVP) includes:**
+**v1 (Current) includes:**
 
-- Editor inteligente com autocomplete e validação YAML
-- Controle de stack (up/stop/down/restart/build)
-- Status em tempo real dos containers
-- Logs integrados por serviço com streaming
-- Builder visual básico (criar serviços via formulário)
-- Sync YAML ↔ UI
+- Dashboard com Docker System Info (hostname, version, OS, CPUs, RAM)
+- Dashboard cards: containers, imagens, volumes, redes (contagens + resumos)
+- Sidebar navegável: Dashboard, Containers, Imagens, Redes, Volumes, Compose, Configurações
+- Containers page: lista interativa com start/stop/restart/remove/logs por container
+- Images page: lista de imagens, pull de novas imagens, conexão a registry
+- Networks page: lista de redes Docker
+- Volumes page: lista de volumes Docker
+- Compose page: topologia de services, builder visual, YAML editor
+- Settings page: compose command, polling, auto-detect, registry config
+- Auto-detecção de compose files no workspace
+- YAML intelligence (autocomplete + diagnostics)
 
 **v2 includes:**
 
-- Visualização da arquitetura (graph view)
+- Exec interativo em containers (terminal embarcado)
+- Monitoramento de recursos (CPU/memória por container)
+- Templates prontos de stacks
 - Profiles e environments (.env, override)
-- Templates prontos
-- Monitoramento básico (CPU/memória)
-- Gerenciamento de configs/secrets
 
-**Explicitly out of scope (v1 e v2):**
+**Explicitly out of scope:**
 
-- Conversão para Kubernetes
-- Integração com CI/CD (GitHub Actions, Azure DevOps)
+- Kubernetes management
+- CI/CD integration
 - Remote Docker (SSH/contexts)
-- Git integration avançada (diff, histórico)
-- Suporte a Docker Swarm
+- Docker Swarm
 
 ## Constraints
 
 - Technical: Deve funcionar com Docker Engine local (Docker Desktop ou Docker CE)
 - Technical: Compatível com VS Code 1.85+
-- Technical: Webview deve seguir VS Code design guidelines
+- Technical: Webview segue design moderno dark-theme (não VS Code default)
 - Performance: Extensão não pode degradar performance do editor
 - Resources: Single developer (Felipe)

@@ -1,4 +1,10 @@
 
+# Dependencies
+node_modules/
+
+# Build outputs
+out/
+
 # Act Runner — secrets locais
 .secrets
 .env.local

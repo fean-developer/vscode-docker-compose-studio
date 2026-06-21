@@ -1,13 +1,11 @@
-# MVP Core — Design
+# Docker Compose Studio — Design
 
 **Spec**: `.specs/features/mvp-core/spec.md`
-**Status**: Draft
+**Status**: Implemented (v0.2.0)
 
 ---
 
 ## Architecture Overview
-
-A extensão segue o padrão VS Code Extension com Webview, dividida em 3 camadas:
 
 ```mermaid
 graph TD
@@ -19,85 +17,114 @@ graph TD
         STS[Status Provider]
         LOG[Log Provider]
         TREE[TreeView Provider]
+        CFG[Config Manager]
     end
 
-    subgraph "Webview (React)"
+    subgraph "Webview (React + Zustand)"
         WV[Webview Panel]
-        OV[Overview Tab]
-        BLD[Builder Tab]
-        LGV[Logs Tab]
-        SRV[Services Tab]
+        DASH[Dashboard Page]
+        CONT[Containers Page]
+        IMGS[Images Page]
+        NETS[Networks Page]
+        VOLS[Volumes Page]
+        COMP[Compose Page]
+        SET[Settings Page]
+        SB[Sidebar Navigation]
     end
 
-    subgraph "External"
-        CLI[Docker CLI]
-        FS[File System]
-        DOCK[Docker Daemon]
+    subgraph "Docker CLI"
+        D_SYS[docker system info]
+        D_PS[docker ps -a]
+        D_IMG[docker images]
+        D_NET[docker network ls]
+        D_VOL[docker volume ls]
+        D_COMP[docker compose up/stop/down/...]
     end
 
     EXT --> CMD
     EXT --> TREE
     EXT --> WV
+    EXT --> CFG
 
-    CMD --> DKR
-    CMD --> YML
-    
-    DKR --> CLI
-    CLI --> DOCK
-    
-    YML --> FS
-    
+    DKR --> D_SYS
+    DKR --> D_PS
+    DKR --> D_IMG
+    DKR --> D_NET
+    DKR --> D_VOL
+    DKR --> D_COMP
+
     WV <-->|postMessage| EXT
-    
-    STS --> DKR
-    LOG --> DKR
-    
-    TREE --> STS
-    TREE --> YML
+    WV --> SB
+    SB --> DASH
+    SB --> CONT
+    SB --> IMGS
+    SB --> NETS
+    SB --> VOLS
+    SB --> COMP
+    SB --> SET
 ```
 
 ---
 
-## Communication Architecture
+## UI Layout
 
-```mermaid
-sequenceDiagram
-    participant WV as Webview (React)
-    participant EH as Extension Host
-    participant DC as Docker CLI
-
-    WV->>EH: postMessage({command: 'stack:up'})
-    EH->>DC: spawn('docker compose up -d')
-    DC-->>EH: stdout/stderr stream
-    EH-->>WV: postMessage({type: 'status:update', data})
-    
-    Note over EH: Polling loop (every 2s)
-    EH->>DC: spawn('docker compose ps --format json')
-    DC-->>EH: JSON container status
-    EH-->>WV: postMessage({type: 'containers:update', data})
+```
+┌──────────────────────────────────────────────┐
+│ DOCKER STUDIO (sidebar)  │  Main Content     │
+│                           │                   │
+│  Dashboard               │  [Active Page]     │
+│  Containers              │                    │
+│  Imagens                 │                    │
+│  Redes                   │                    │
+│  Volumes                 │                    │
+│                           │                    │
+│  COMPOSE MANAGER          │                    │
+│  Compose                 │                    │
+│                           │                    │
+│  Configurações           │                    │
+│                           │                    │
+│  v0.2.0                  │                    │
+└──────────────────────────────────────────────┘
 ```
 
----
+## Color System
 
-## Code Reuse Analysis
+| Token | Hex | Usage |
+|-------|-----|-------|
+| panel-bg | #0d1117 | Background |
+| panel-card | #161b22 | Cards |
+| panel-border | #30363d | Borders |
+| accent-cyan | #00e5ff | Primary accent, active states |
+| accent-green | #00e676 | Running, success |
+| accent-purple | #b388ff | Networks, sections |
+| accent-orange | #ff9100 | Warnings, containers |
+| accent-red | #ff5252 | Errors, destructive actions |
+| accent-blue | #448aff | Info, restarting |
+| text-primary | #e6edf3 | Main text |
+| text-secondary | #8b949e | Secondary text |
+| text-muted | #484f58 | Muted text |
 
-### Existing Components to Leverage
+## Message Protocol
 
-| Component | Location | How to Use |
-|-----------|----------|------------|
-| VS Code Extension API | `vscode` module | TreeView, commands, webview panels |
-| VS Code Language Features | `vscode.languages` | CompletionProvider, DiagnosticCollection |
-| child_process | Node.js built-in | Spawn Docker CLI commands |
-| yaml library | npm `yaml` | Parse/stringify compose YAML |
+### FROM_WEBVIEW (30+ commands)
+- `dashboard:get` — Request full dashboard data
+- `containers:list` / `container:start/stop/restart/remove`
+- `images:list` / `image:pull/remove`
+- `networks:list` / `network:remove`
+- `volumes:list` / `volume:remove`
+- `compose:files:list` / `compose:file:select`
+- `stack:start/stop/down/restart/build/scale`
+- `logs:start/stop`
+- `service:add/update/remove`
+- `compose:get` / `status:get`
 
-### Integration Points
-
-| System | Integration Method |
-|--------|-------------------|
-| Docker CLI | child_process.spawn com streaming stdout/stderr |
-| File System | vscode.workspace.fs + fs/promises para watch |
-| VS Code UI | TreeView API para sidebar, Webview API para panels |
-| YAML files | FileSystemWatcher + yaml parser |
+### TO_WEBVIEW
+- `dashboard:update` / `system:info:update`
+- `all:containers:update` / `images:update` / `networks:update` / `volumes:update`
+- `containers:update` / `compose:update`
+- `log:line` / `log:history`
+- `operation:start/end` / `error`
+- `compose:files:update`
 
 ---
 

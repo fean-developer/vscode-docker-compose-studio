@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.2.0] - 2026-06-21
+
+### Added
+- Full Docker dashboard with Node Info (hostname, Docker version, OS, CPUs, memory)
+- Summary cards: containers (running/stopped), images (total size), volumes, networks
+- Containers page with interactive management (start, stop, restart, remove, logs)
+- Images page with pull, remove, and filtering
+- Networks page with list and remove
+- Volumes page with list and remove
+- Compose Manager with sub-tabs: Topology, Services, Logs, Builder
+- Topology view showing service cards with status, ports, networks, depends_on
+- Sidebar navigation with modern dark-theme design (Lucide icons)
+- Settings page with UI for all extension configuration
+- Docker system info API (`docker system info`, `docker version`)
+- Docker container management APIs (start, stop, restart, remove individual containers)
+- Docker image management APIs (list, pull, remove)
+- Docker network and volume listing and removal APIs
+- Compose file selector with auto-detect and manual selection
+- New message protocol for dashboard, containers, images, networks, volumes
+- Dashboard store (Zustand) for Docker system state
+- Modern color palette: cyan, green, purple, orange, red accents on dark background
+
+### Changed
+- Complete UI redesign from tab-based to sidebar navigation layout
+- Upgraded from VS Code theme colors to custom dark-theme palette
+- WebviewProvider now sends full dashboard data on panel open
+- Extension.ts handles 30+ message types (up from 15)
+
 ## [0.1.0] - 2025-07-11
 
 ### Added

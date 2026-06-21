@@ -1,103 +1,90 @@
 # Roadmap
 
-**Current Milestone:** Milestone 1 — MVP Core
-**Status:** Planning
+**Current Milestone:** Milestone 2 — Dashboard & Full Docker Management
+**Status:** In Progress
 
 ---
 
-## Milestone 1: MVP Core
+## Milestone 1: MVP Core ✅ COMPLETE
 
-**Goal:** Extensão funcional que permite controlar Docker Compose stacks via GUI, com editor inteligente, controle de stack, status em tempo real e logs integrados.
-**Target:** Extensão publicável no VS Code Marketplace com funcionalidades core.
+**Goal:** Extensão funcional com controle de stack, editor YAML, status em tempo real, logs e builder básico.
 
-### Features
+### Features — ALL COMPLETE
 
-**Extension Foundation** - PLANNED
-
-- Scaffolding da extensão VS Code (TypeScript)
-- Configuração do Webview com React + Tailwind
-- Comunicação Extension Host ↔ Webview
-- Registro de comandos VS Code
-
-**Docker Integration Layer** - PLANNED
-
-- Wrapper para Docker CLI (compose up/stop/down/restart/build)
-- Parser de status dos containers
-- Detecção automática de compose files no workspace
-- Streaming de logs via CLI
-
-**Intelligent YAML Editor** - PLANNED
-
-- Syntax highlighting para Docker Compose YAML
-- Autocomplete (services, volumes, networks, ports, env vars)
-- Validação em tempo real (lint)
-- Highlight de erros com mensagens descritivas
-
-**Stack Control Panel** - PLANNED
-
-- Botões: Start, Stop, Down, Restart, Build
-- Scale services
-- Seleção de compose file ativo
-- Feedback visual de operações em andamento
-
-**Real-Time Status** - PLANNED
-
-- Lista de containers ativos
-- Status por service (running/stopped/unhealthy)
-- Associação containers ↔ compose file atual
-- Auto-refresh periódico
-
-**Integrated Logs** - PLANNED
-
-- Logs por serviço individual
-- Streaming em tempo real
-- Filtros e busca
-- Highlight de erros/warnings
-
-**Visual Builder (Basic)** - PLANNED
-
-- Criar serviços via formulário (nome, imagem, portas, volumes, env vars)
-- Gerar YAML automaticamente
-- Sync bidirecional YAML ↔ UI
+- Extension Foundation ✅
+- Docker Integration Layer ✅
+- Intelligent YAML Editor ✅
+- Stack Control Panel ✅
+- Real-Time Status ✅
+- Integrated Logs ✅
+- Visual Builder (Basic) ✅
+- Webview Integration ✅
+- Extension Settings ✅
 
 ---
 
-## Milestone 2: Advanced Features
+## Milestone 2: Dashboard & Full Docker Management 🚧 IN PROGRESS
 
-**Goal:** Funcionalidades avançadas que diferenciam a extensão — visualização de arquitetura, templates, monitoramento e profiles.
+**Goal:** Transformar a extensão em um dashboard Docker completo com interface moderna, gerenciamento de containers/imagens/redes/volumes e topologia visual.
 
 ### Features
 
-**Architecture Graph View** - PLANNED
+**Modern Dashboard UI** - IN PROGRESS
 
-- Nós = services
-- Conexões = networks/depends_on
-- Atualização em tempo real ao editar YAML
-- React Flow ou D3.js
+- Layout sidebar + main content (estilo painel de controle)
+- Node Info card (hostname, Docker version, OS, CPUs, memory)
+- Summary cards: containers, imagens, volumes, redes com contagens
+- Design dark-theme moderno com cores cyan/green/purple
 
-**Profiles & Environments** - PLANNED
+**Containers Management** - PLANNED
 
-- Suporte a .env files
-- Suporte a compose.override.yml
-- Alternar entre dev/stage/prod
-- UI para gerenciar variáveis de ambiente
+- Lista interativa de todos os containers Docker
+- Ações por container: start, stop, restart, remove
+- Detalhes expandíveis: ports, image, status, uptime
+- Streaming de logs por container
 
+**Images Management** - PLANNED
+
+- Lista de imagens locais com tags, tamanho
+- Pull de nova imagem (nome + tag)
+- Remove imagem
+- Conexão a registries (Docker Hub, ACR, ECR, private)
+
+**Networks Management** - PLANNED
+
+- Lista de redes Docker
+- Detalhes: driver, scope, containers conectados
+
+**Volumes Management** - PLANNED
+
+- Lista de volumes Docker
+- Detalhes: driver, mountpoint
+
+**Compose Topology** - PLANNED
+
+- Visualização topológica de services
+- Dependências (depends_on) e networks
+- Ações rápidas por service
+
+**Settings Page** - PLANNED
+
+- Configuração de compose command
+- Registry configuration
+- Polling interval
+- Auto-detect toggle
+
+---
+
+## Milestone 3: Advanced Features
+
+**Goal:** Funcionalidades avançadas — exec interativo, monitoramento, templates.
+
+### Features
+
+**Interactive Exec** - PLANNED
+**Resource Monitoring** - PLANNED
 **Ready-Made Templates** - PLANNED
-
-- Node + MongoDB
-- NestJS + Kafka
-- React + API + Database
-- PostgreSQL standalone
-- Redis standalone
-
-**Configuration Management** - PLANNED
-
-- UI para environment variables
-- UI para secrets
-- UI para configs
-- Validação de valores
-
-**Basic Monitoring** - PLANNED
+**Profiles & Environments** - PLANNED
 
 - CPU/memória por container
 - Healthcheck status

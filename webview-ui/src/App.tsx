@@ -1,50 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useExtensionMessages } from './hooks/useExtensionMessages';
-import { Overview } from './pages/Overview';
-import { Services } from './pages/Services';
-import { Logs } from './pages/Logs';
-import { Builder } from './pages/Builder';
+import { useVsCode } from './hooks/useVsCode';
+import { Sidebar } from './components/Sidebar';
+import { Dashboard } from './pages/Dashboard';
+import { ContainersPage } from './pages/ContainersPage';
+import { ImagesPage } from './pages/ImagesPage';
+import { NetworksPage } from './pages/NetworksPage';
+import { VolumesPage } from './pages/VolumesPage';
+import { ComposePage } from './pages/ComposePage';
+import { SettingsPage } from './pages/SettingsPage';
 
-type Tab = 'overview' | 'services' | 'logs' | 'builder';
-
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', icon: '📊' },
-  { id: 'services', label: 'Services', icon: '🧱' },
-  { id: 'logs', label: 'Logs', icon: '📜' },
-  { id: 'builder', label: 'Builder', icon: '🔧' },
-];
+export type Page = 'dashboard' | 'containers' | 'images' | 'networks' | 'volumes' | 'compose' | 'settings';
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [activePage, setActivePage] = useState<Page>('dashboard');
+  const { postMessage } = useVsCode();
   useExtensionMessages();
 
-  return (
-    <div className="flex flex-col h-screen bg-vscode-bg text-vscode-fg">
-      {/* Tab Bar */}
-      <div className="flex border-b border-vscode-border">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'border-b-2 border-vscode-button-bg text-vscode-fg'
-                : 'text-vscode-fg opacity-60 hover:opacity-100'
-            }`}
-          >
-            <span className="mr-1.5">{tab.icon}</span>
-            {tab.label}
-          </button>
-        ))}
-      </div>
+  // Request dashboard data on mount
+  useEffect(() => {
+    postMessage('dashboard:get');
+  }, [postMessage]);
 
-      {/* Tab Content */}
-      <div className="flex-1 overflow-auto p-4">
-        {activeTab === 'overview' && <Overview />}
-        {activeTab === 'services' && <Services />}
-        {activeTab === 'logs' && <Logs />}
-        {activeTab === 'builder' && <Builder />}
-      </div>
+  return (
+    <div className="flex h-screen bg-panel-bg text-text-primary overflow-hidden">
+      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+      <main className="flex-1 overflow-auto">
+        {activePage === 'dashboard' && <Dashboard />}
+        {activePage === 'containers' && <ContainersPage />}
+        {activePage === 'images' && <ImagesPage />}
+        {activePage === 'networks' && <NetworksPage />}
+        {activePage === 'volumes' && <VolumesPage />}
+        {activePage === 'compose' && <ComposePage />}
+        {activePage === 'settings' && <SettingsPage />}
+      </main>
     </div>
   );
 }

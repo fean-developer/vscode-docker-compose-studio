@@ -51,3 +51,59 @@ export interface ComposeDocument {
   networks?: Record<string, Record<string, unknown>>;
   volumes?: Record<string, Record<string, unknown>>;
 }
+
+// --- Docker System Types ---
+
+export interface DockerSystemInfo {
+  hostname: string;
+  dockerVersion: string;
+  apiVersion: string;
+  os: string;
+  architecture: string;
+  cpus: number;
+  memory: string;
+  storageDriver: string;
+  containersRunning: number;
+  containersStopped: number;
+  containersPaused: number;
+  images: number;
+}
+
+export interface DockerImage {
+  id: string;
+  repository: string;
+  tag: string;
+  size: string;
+  created: string;
+}
+
+export interface DockerNetwork {
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+}
+
+export interface DockerVolume {
+  name: string;
+  driver: string;
+  mountpoint: string;
+}
+
+export interface DockerContainer {
+  id: string;
+  name: string;
+  image: string;
+  status: string;
+  state: ContainerStatus;
+  ports: string;
+  created: string;
+}
+
+export interface DashboardData {
+  systemInfo: DockerSystemInfo;
+  containers: DockerContainer[];
+  images: DockerImage[];
+  networks: DockerNetwork[];
+  volumes: DockerVolume[];
+}
