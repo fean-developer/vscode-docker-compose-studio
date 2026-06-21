@@ -68,7 +68,7 @@
 - Seletor real de compose file ativo
 - Visão geral do compose selecionado
 - Visualização e edição do YAML bruto
-- Listagem e adição de variáveis de ambiente por service
+- Listagem filtrada pelo service selecionado e adição de variáveis de ambiente por service
 - Detecção de env_file e interpolação `${VAR}`
 - Gerenciamento de top-level networks e volumes no compose
 

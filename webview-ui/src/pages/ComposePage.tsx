@@ -393,10 +393,11 @@ function VariablesView({ document, rawYaml, postMessage }: { document: ComposeDo
   const [selectedService, setSelectedService] = useState(Object.keys(document.services ?? {})[0] ?? '');
   const [key, setKey] = useState('');
   const [value, setValue] = useState('');
+  const filteredVariables = variables.filter((variable) => variable.service === selectedService);
 
   useEffect(() => {
     const firstService = Object.keys(document.services ?? {})[0] ?? '';
-    setSelectedService((current) => current || firstService);
+    setSelectedService((current) => document.services?.[current] ? current : firstService);
   }, [document]);
 
   const addVariable = () => {
@@ -411,21 +412,31 @@ function VariablesView({ document, rawYaml, postMessage }: { document: ComposeDo
   return (
     <div className="grid grid-cols-[1fr_360px] gap-4">
       <section className="card p-0 overflow-hidden">
+        <div className="px-4 py-3 border-b border-panel-border flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-text-primary">Variaveis de {selectedService || 'service'}</h2>
+            <p className="text-xs text-text-muted mt-1">A lista acompanha o service selecionado no painel ao lado.</p>
+          </div>
+          <span className="text-xs text-text-muted">{filteredVariables.length} itens</span>
+        </div>
         <table className="w-full text-sm">
           <thead><tr className="text-text-muted text-left text-xs uppercase border-b border-panel-border"><th className="px-4 py-3">Service</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Nome</th><th className="px-4 py-3">Valor</th></tr></thead>
           <tbody>
-            {variables.length === 0 ? <tr><td colSpan={4} className="px-4 py-8 text-center text-text-muted">Nenhuma variavel encontrada</td></tr> : variables.map((variable, index) => (
+            {filteredVariables.length === 0 ? <tr><td colSpan={4} className="px-4 py-8 text-center text-text-muted">Nenhuma variavel encontrada para este service</td></tr> : filteredVariables.map((variable, index) => (
               <tr key={`${variable.service}-${variable.name}-${index}`} className="border-t border-panel-border hover:bg-panel-card-hover"><td className="px-4 py-3 text-text-primary">{variable.service}</td><td className="px-4 py-3 text-text-secondary">{variable.type}</td><td className="px-4 py-3 font-mono text-xs text-text-primary">{variable.name}</td><td className="px-4 py-3 font-mono text-xs text-text-muted break-all">{variable.value}</td></tr>
             ))}
           </tbody>
         </table>
       </section>
       <section className="card space-y-3">
-        <h2 className="text-sm font-semibold text-text-primary">Adicionar variavel</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Service selecionado</h2>
         <select value={selectedService} onChange={(event) => setSelectedService(event.target.value)} className="input-field">{Object.keys(document.services ?? {}).map((serviceName) => <option key={serviceName} value={serviceName}>{serviceName}</option>)}</select>
+        <div className="border-t border-panel-border pt-3 space-y-3">
+          <h3 className="text-sm font-semibold text-text-primary">Adicionar variavel</h3>
         <input value={key} onChange={(event) => setKey(event.target.value)} placeholder="VAR_NAME" className="input-field" />
         <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="valor" className="input-field" />
         <button onClick={addVariable} className="btn-primary w-full">Adicionar ao service</button>
+        </div>
       </section>
     </div>
   );

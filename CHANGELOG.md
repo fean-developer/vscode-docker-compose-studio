@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.3] - 2026-06-21
+
+### Changed
+- Variables tab now filters the table by the service selected in the side panel
+- The selected service panel now clearly controls both variable display and variable creation
+
 ## [0.2.2] - 2026-06-21
 
 ### Added

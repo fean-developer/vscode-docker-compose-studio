@@ -12,7 +12,7 @@
 - **Overview** — Métricas do compose ativo, arquivo selecionado e services definidos
 - **Topology** — Visualização topológica dos services com status, ports, networks e depends_on
 - **Services** — Cards expandíveis com detalhes e ações start/stop/restart/logs por serviço
-- **Variáveis** — Listagem de `environment`, `env_file` e interpolações `${VAR}`, com adição de variável por service
+- **Variáveis** — Listagem de `environment` e `env_file` filtrada pelo service selecionado, com adição de variável no service ativo
 - **Resources** — Gerenciamento de top-level `networks` e `volumes` do YAML
 - **YAML** — Visualização e edição do compose bruto com save-to-file
 - **Logs** — Streaming em tempo real com filtro e colorização por nível
