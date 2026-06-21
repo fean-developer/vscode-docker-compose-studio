@@ -632,6 +632,8 @@ export async function activate(context: vscode.ExtensionContext) {
   // Open panel command
   const openPanelCmd = vscode.commands.registerCommand('dockerComposeStudio.openPanel', async () => {
     webviewProvider.createOrShowPanel();
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await vscode.commands.executeCommand('workbench.action.closePanel');
     // Delay initial data push to allow the webview to load and register message handlers
     setTimeout(async () => {
       try {

@@ -13,6 +13,7 @@ export class LauncherViewProvider implements vscode.WebviewViewProvider {
 
     webviewView.webview.onDidReceiveMessage((message) => {
       if (message?.command === 'open') {
+        vscode.commands.executeCommand('workbench.action.closeSidebar');
         vscode.commands.executeCommand('dockerComposeStudio.openPanel');
       }
     });
