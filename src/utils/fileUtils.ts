@@ -36,6 +36,12 @@ export class ComposeFileDetector implements vscode.Disposable {
     return this.files;
   }
 
+  addFile(file: string): string[] {
+    this.files = Array.from(new Set([...this.files, file])).sort();
+    this._onFilesChanged.fire(this.files);
+    return this.files;
+  }
+
   private async refresh() {
     await this.scan();
     this._onFilesChanged.fire(this.files);

@@ -17,7 +17,9 @@ const STATUS_ICONS: Record<ContainerStatus, vscode.ThemeIcon> = {
   running: new vscode.ThemeIcon('circle-filled', new vscode.ThemeColor('testing.iconPassed')),
   stopped: new vscode.ThemeIcon('circle-outline', new vscode.ThemeColor('disabledForeground')),
   unhealthy: new vscode.ThemeIcon('warning', new vscode.ThemeColor('editorWarning.foreground')),
-  restarting: new vscode.ThemeIcon('sync~spin', new vscode.ThemeColor('editorInfo.foreground')),
+  starting: new vscode.ThemeIcon('sync~spin', new vscode.ThemeColor('charts.purple')),
+  stopping: new vscode.ThemeIcon('sync~spin', new vscode.ThemeColor('charts.purple')),
+  restarting: new vscode.ThemeIcon('sync~spin', new vscode.ThemeColor('charts.purple')),
   exited: new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('errorForeground')),
 };
 

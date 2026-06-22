@@ -2,9 +2,13 @@
   "name": "docker-compose-studio",
   "displayName": "Docker Composer Studio",
   "description": "Gerenciar, visualizar, editar e executar Docker Compose stacks via GUI integrada ao VS Code",
-  "version": "0.2.8",
+  "version": "0.2.27",
   "publisher": "fean",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fean-developer/vscode-docker-compose-studio.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -19,6 +23,7 @@
     "containers",
     "devops"
   ],
+  "icon": "resources/icon.png",
   "activationEvents": [
     "workspaceContains:**/compose.yaml",
     "workspaceContains:**/compose.yml",
@@ -73,6 +78,7 @@
         {
           "id": "dockerComposeStudio.launcher",
           "name": "Compose Manager",
+          "icon": "resources/docker-composer-studio-activity.svg",
           "type": "webview"
         }
       ]
@@ -110,6 +116,42 @@
           "type": "boolean",
           "default": true,
           "description": "Automatically detect and watch compose files in the workspace."
+        },
+        "dockerComposeStudio.registryProvider": {
+          "type": "string",
+          "default": "dockerhub",
+          "enum": [
+            "dockerhub",
+            "acr",
+            "ecr",
+            "custom"
+          ],
+          "description": "Container registry provider used by Docker Composer Studio."
+        },
+        "dockerComposeStudio.registryUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Registry host, such as index.docker.io, myregistry.azurecr.io, or account.dkr.ecr.region.amazonaws.com."
+        },
+        "dockerComposeStudio.registryAuthType": {
+          "type": "string",
+          "default": "dockerCli",
+          "enum": [
+            "dockerCli",
+            "basic",
+            "bearer"
+          ],
+          "description": "Authentication mode for private registries. Secrets are stored with VS Code SecretStorage."
+        },
+        "dockerComposeStudio.registryUsername": {
+          "type": "string",
+          "default": "",
+          "description": "Registry username. For ECR use AWS; for ACR use the admin/SP username; for Docker Hub use your username."
+        },
+        "dockerComposeStudio.registryLoginWithDocker": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run docker login with the configured registry credentials so pull/up/build can authenticate."
         }
       }
     }
@@ -119,7 +161,8 @@
     "build": "node esbuild.js --production",
     "watch": "node esbuild.js --watch",
     "lint": "eslint src/",
-    "test": "echo \"No tests yet\" && exit 0"
+    "test": "echo \"No tests yet\" && exit 0",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

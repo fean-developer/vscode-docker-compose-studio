@@ -5,7 +5,6 @@ import type { WebviewMessage } from '../types';
 
 export class LauncherViewProvider implements vscode.WebviewViewProvider {
   static readonly viewType = 'dockerComposeStudio.launcher';
-  private openedFromActivityBar = false;
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     webviewView.webview.options = { enableScripts: true };
@@ -18,10 +17,13 @@ export class LauncherViewProvider implements vscode.WebviewViewProvider {
       }
     });
 
-    if (!this.openedFromActivityBar) {
-      this.openedFromActivityBar = true;
-      setTimeout(() => vscode.commands.executeCommand('dockerComposeStudio.openPanel'), 100);
-    }
+    webviewView.onDidChangeVisibility(() => {
+      if (webviewView.visible) {
+        vscode.commands.executeCommand('dockerComposeStudio.openPanel');
+      }
+    });
+
+    setTimeout(() => vscode.commands.executeCommand('dockerComposeStudio.openPanel'), 100);
   }
 
   private getLauncherHtml(): string {

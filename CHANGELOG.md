@@ -1,5 +1,124 @@
 # Changelog
 
+## [0.2.26] - 2026-06-22
+
+### Fixed
+- Added MIT LICENSE file and repository metadata required for VSIX packaging
+
+## [0.2.25] - 2026-06-22
+
+### Changed
+- Topology service nodes now show the status label beside the color dot, making unhealthy/yellow states explicit
+
+## [0.2.24] - 2026-06-22
+
+### Changed
+- Service cards and topology nodes now use purple only for transitional states: starting, stopping, and restarting
+- Docker status parsing now recognizes healthcheck `starting` and removal/stopping states
+
+## [0.2.23] - 2026-06-22
+
+### Added
+- Topology service nodes now support a right-click context menu with Start, Stop, Down, and Restart actions for the selected service
+
+### Changed
+- Service-scoped Down now stops and removes only the selected service container instead of running project-wide compose down
+
+## [0.2.22] - 2026-06-22
+
+### Changed
+- Overview service counters now use icons for networks, volumes, environment, and dependencies
+
+## [0.2.21] - 2026-06-22
+
+### Changed
+- Overview service cards now use the same visual node style as Topology
+- Stopped services now appear in light gray in Overview and Topology service nodes
+
+## [0.2.20] - 2026-06-22
+
+### Changed
+- Raw YAML editing is locked while any compose service is running, unhealthy, or restarting
+- Raw YAML saves are also blocked in the extension host when services are active
+
+## [0.2.19] - 2026-06-22
+
+### Added
+- Service cards now allow editing the service YAML directly when the service is stopped
+
+### Changed
+- Service update and remove operations are blocked while the service container is running, unhealthy, or restarting
+
+## [0.2.18] - 2026-06-22
+
+### Added
+- Expanded service details now show build/Dockerfile, multiline command, healthcheck, depends_on, environment/env_file, volumes, networks, ports, and extra YAML options
+
+## [0.2.17] - 2026-06-22
+
+### Fixed
+- Compose creation now preserves absolute directories selected outside the current VS Code workspace root, instead of converting them to unusable parent-relative paths
+
+## [0.2.16] - 2026-06-22
+
+### Added
+- New compose wizard can create an initial service from a ready image or from a local Dockerfile build
+- Advanced service options in the new compose wizard: container name, multiline command, restart policy, environment, volumes, depends_on, and healthcheck modal
+
+### Fixed
+- Selected compose directory is now applied directly to the create wizard and target directories are created when needed
+
+## [0.2.15] - 2026-06-22
+
+### Added
+- Disconnect registry authentication action with confirmation modal
+- Registry disconnect removes the saved SecretStorage credential and runs docker logout when Docker CLI authentication is enabled
+
+## [0.2.14] - 2026-06-22
+
+### Added
+- Settings page now loads persisted Docker/registry configuration from the extension host
+- Registry connection test button validates the currently entered Docker Hub, ACR, ECR, or custom registry credentials
+
+### Changed
+- Registry secret field now indicates when a credential is already stored in VS Code SecretStorage
+
+## [0.2.13] - 2026-06-22
+
+### Added
+- Drag-and-drop support for topology network, service, volume, file, and env nodes
+
+### Changed
+- Topology default graph layout is more compact so service-to-volume links stay closer
+
+## [0.2.12] - 2026-06-22
+
+### Changed
+- Topology panel now expands to the available webview width and repositions services/resources with aligned connectors
+
+## [0.2.11] - 2026-06-22
+
+### Added
+- Registry authentication settings for Docker Hub private registries, Azure Container Registry, Amazon ECR, and custom registries
+- Support for Docker CLI login, Basic auth, and Bearer token registry modes with secrets stored in VS Code SecretStorage
+- Image search can use the configured private registry by default
+
+## [0.2.10] - 2026-06-22
+
+### Changed
+- Redesign topology as a visual compose map with dotted canvas, central service cards, side network/resource nodes, and colored SVG connectors
+- Keep topology cards and connectors on the same fixed coordinate canvas to avoid detached or overlapping links
+
+## [0.2.9] - 2026-06-21
+
+### Added
+- Manual compose YAML picker beside the new compose button
+- Picked compose files are added to the active compose list and loaded immediately
+
+### Changed
+- Activity Bar launcher reopens the main UI whenever the launcher view becomes visible
+- Topology dependency connector lines use a stronger accent color for better visibility
+
 ## [0.2.8] - 2026-06-21
 
 ### Added

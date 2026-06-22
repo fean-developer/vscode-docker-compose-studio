@@ -11,7 +11,7 @@
 - Gerenciar múltiplos arquivos compose no mesmo workspace
 - Criar um novo compose YAML completo pela UI, com diretório selecionável e imagem digitada ou escolhida via registry
 - Gerenciamento completo de compose stacks (services, YAML bruto, variáveis, networks, volumes, topologia em organograma)
-- Auto-detecção de compose files com seleção de repositório/diretório
+- Auto-detecção de compose files com seleção de repositório/diretório e picker manual de YAML
 - Interface Material integrada ao tema atual do VS Code
 - Sincronização bidirecional YAML ↔ UI em tempo real
 
@@ -37,10 +37,10 @@
 **v1 (Current) includes:**
 
 - Sidebar interna focada em Compose Manager e Configurações, com launcher dedicado na Activity Bar e sem TreeView lateral de stacks no VS Code
-- Criação de novo compose YAML com diretório padrão (`.`), seletor de pasta, service inicial, múltiplos ports, network e volume opcionais
+- Criação de novo compose YAML no diretório selecionado, incluindo caminhos absolutos fora da raiz aberta no VS Code, com diretório padrão (`.`), seletor de pasta, service inicial por imagem pronta ou build de Dockerfile, múltiplos ports, network, volumes, depends_on, environment, command multiline, restart e healthcheck
 - Busca de imagens no Docker Hub ou registry custom ao criar o service inicial, com digitação manual como alternativa
-- Compose page: seleção de arquivo ativo, overview, topologia em organograma de dependências, services, variáveis/env_file filtradas por service selecionado, networks, volumes, YAML editor, logs e builder visual
-- Settings page: compose command, polling, auto-detect, registry config
+- Compose page: seleção de arquivo ativo por dropdown ou picker manual, overview com cards de services no mesmo padrão visual da topologia, ícones para networks/volumes/env/dependências, services parados em cinza claro e estados transitórios em roxo, topologia em mapa visual expandido na largura disponível com canvas pontilhado, redes à esquerda, services no centro, recursos à direita, conectores coloridos, rótulo de status nos nós de service, drag-and-drop para qualquer caixa e menu de botão direito nos services para Start/Stop/Down/Restart apenas do service selecionado, services com detalhes completos de build/Dockerfile, command, healthcheck, depends_on, env/env_file, volumes e opções extras, edição do YAML do service somente quando ele não está em execução, variáveis/env_file filtradas por service selecionado, networks, volumes, YAML editor bloqueado enquanto qualquer service estiver em execução, logs, builder visual e busca de imagens em registry configurado
+- Settings page: compose command, polling, auto-detect, registry config persistida com autenticação para Docker Hub privado, ACR, ECR e registry custom via Docker CLI login, Basic auth ou Bearer token, indicador de segredo salvo, teste de conexão e desconexão com confirmação
 - Auto-detecção de compose files no workspace
 - YAML intelligence (autocomplete + diagnostics)
 

@@ -53,7 +53,9 @@ export function ContainersPage() {
     stopped: 'text-text-muted',
     exited: 'text-accent-red',
     unhealthy: 'text-accent-orange',
-    restarting: 'text-accent-blue',
+    starting: 'text-accent-purple',
+    stopping: 'text-accent-purple',
+    restarting: 'text-accent-purple',
   };
 
   return (

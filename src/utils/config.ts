@@ -7,6 +7,11 @@ export interface ExtensionConfig {
   pollingInterval: number;
   logBufferSize: number;
   autoDetectFiles: boolean;
+  registryProvider: string;
+  registryUrl: string;
+  registryAuthType: string;
+  registryUsername: string;
+  registryLoginWithDocker: boolean;
 }
 
 export function getConfig(): ExtensionConfig {
@@ -16,6 +21,11 @@ export function getConfig(): ExtensionConfig {
     pollingInterval: cfg.get<number>('pollingInterval', 2000),
     logBufferSize: cfg.get<number>('logBufferSize', 5000),
     autoDetectFiles: cfg.get<boolean>('autoDetectFiles', true),
+    registryProvider: cfg.get<string>('registryProvider', 'dockerhub'),
+    registryUrl: cfg.get<string>('registryUrl', ''),
+    registryAuthType: cfg.get<string>('registryAuthType', 'dockerCli'),
+    registryUsername: cfg.get<string>('registryUsername', ''),
+    registryLoginWithDocker: cfg.get<boolean>('registryLoginWithDocker', true),
   };
 }
 

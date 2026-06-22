@@ -51,6 +51,14 @@ export class DockerService {
     return this.runCommand(file, args);
   }
 
+  async composeRemove(file: string, services?: string[]): Promise<CommandResult> {
+    const args = ['rm', '-f', '-s'];
+    if (services?.length) {
+      args.push(...services);
+    }
+    return this.runCommand(file, args);
+  }
+
   async composeRestart(file: string, services?: string[]): Promise<CommandResult> {
     const args = ['restart'];
     if (services?.length) {
@@ -157,7 +165,7 @@ export class DockerService {
           id: raw.ID || raw.Id || '',
           name: raw.Name || raw.Names || '',
           service: raw.Service || '',
-          status: this.parseStatus(raw.State || raw.Status || ''),
+          status: this.parseStatus(raw.State || raw.Status || '', raw.Health || ''),
           ports: this.parsePorts(raw.Ports || raw.Publishers || ''),
           image: raw.Image || '',
           uptime: raw.RunningFor || raw.Status || '',
@@ -171,16 +179,23 @@ export class DockerService {
     return containers;
   }
 
-  private parseStatus(status: string): ContainerStatus {
+  private parseStatus(status: string, health = ''): ContainerStatus {
     const lower = status.toLowerCase();
-    if (lower.includes('running') || lower === 'up') {
-      return 'running';
+    const healthLower = health.toLowerCase();
+    if (healthLower.includes('starting') || lower.includes('health: starting') || lower.includes('starting')) {
+      return 'starting';
     }
-    if (lower.includes('unhealthy')) {
+    if (healthLower.includes('unhealthy') || lower.includes('unhealthy')) {
       return 'unhealthy';
     }
     if (lower.includes('restarting')) {
       return 'restarting';
+    }
+    if (lower.includes('stopping') || lower.includes('removing') || lower.includes('removal')) {
+      return 'stopping';
+    }
+    if (lower.includes('running') || lower === 'up') {
+      return 'running';
     }
     if (lower.includes('exited') || lower.includes('dead')) {
       return 'exited';

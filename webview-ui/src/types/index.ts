@@ -4,7 +4,7 @@ export interface WebviewMessage {
   requestId?: string;
 }
 
-export type ContainerStatus = 'running' | 'stopped' | 'unhealthy' | 'restarting' | 'exited';
+export type ContainerStatus = 'running' | 'stopped' | 'unhealthy' | 'starting' | 'stopping' | 'restarting' | 'exited';
 
 export interface PortMapping {
   host: string;
@@ -37,11 +37,13 @@ export interface ServiceDefinition {
   ports?: string[];
   volumes?: string[];
   environment?: Record<string, string> | string[];
+  env_file?: string | string[];
   depends_on?: string[] | Record<string, { condition?: string }>;
   networks?: string[];
   command?: string | string[];
   restart?: string;
   container_name?: string;
+  healthcheck?: Record<string, unknown>;
   [key: string]: unknown;
 }
 

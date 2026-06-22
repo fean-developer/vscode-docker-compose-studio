@@ -64,10 +64,19 @@
 
 - Visualização topológica de services
 - Dependências (depends_on) e networks
+- Drag-and-drop de caixas na topologia
+- Menu de botão direito nos services da topologia para Start/Stop/Down/Restart do service selecionado
 - Ações rápidas por service
+- Visualização completa das opções YAML de cada service
+- Edição do YAML de cada service apenas quando ele está parado
+- Cards da Visão geral alinhados ao design da Topologia, com ícones de networks/volumes/env/dependências e services parados em cinza claro
+- Estados transitórios de service (`starting`, `stopping`, `restarting`) em roxo nos cards/nós, mantendo running verde e stopped cinza
+- Rótulo textual de status nos nós de service da Topologia para diferenciar unhealthy/transição/running/stopped
 - Seletor real de compose file ativo
+- Criação de compose no diretório selecionado, inclusive pasta absoluta fora da raiz atual, com service inicial avançado por image ou build
 - Visão geral do compose selecionado
 - Visualização e edição do YAML bruto
+- Bloqueio da edição do YAML bruto enquanto qualquer service está ativo
 - Listagem filtrada pelo service selecionado e adição de variáveis de ambiente por service
 - Detecção de env_file e interpolação `${VAR}`
 - Gerenciamento de top-level networks e volumes no compose
@@ -75,7 +84,7 @@
 **Settings Page** - COMPLETE
 
 - Configuração de compose command
-- Registry configuration
+- Registry configuration persistida com autenticação para Docker Hub privado, ACR, ECR, registry custom, teste de conexão e desconexão com confirmação
 - Polling interval
 - Auto-detect toggle
 
@@ -109,9 +118,9 @@
 **Multi-Compose Management** - COMPLETE
 
 - Auto-detectar múltiplos compose files
-- Selecionar compose ativo pela UI
+- Selecionar compose ativo pela UI ou por picker manual de arquivo YAML
 - Atualizar overview, YAML, resources, variables, topology, logs e builder conforme arquivo ativo
-- Mostrar topologia como organograma de dependências entre services
+- Mostrar topologia como mapa visual do compose com redes, services, recursos e conectores coloridos
 
 ---
 

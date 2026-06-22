@@ -4,7 +4,9 @@ const STATUS_COLORS: Record<ContainerStatus, string> = {
   running: 'bg-green-500',
   stopped: 'bg-gray-500',
   unhealthy: 'bg-yellow-500',
-  restarting: 'bg-blue-500',
+  starting: 'bg-purple-500',
+  stopping: 'bg-purple-500',
+  restarting: 'bg-purple-500',
   exited: 'bg-red-500',
 };
 
@@ -12,6 +14,8 @@ const STATUS_LABELS: Record<ContainerStatus, string> = {
   running: 'Running',
   stopped: 'Stopped',
   unhealthy: 'Unhealthy',
+  starting: 'Starting',
+  stopping: 'Stopping',
   restarting: 'Restarting',
   exited: 'Exited',
 };

@@ -1,79 +1,110 @@
 # Docker Composer Studio
 
-> Gerenciador visual de Docker Compose integrado ao VS Code — crie, selecione, visualize, edite e administre múltiplos arquivos compose YAML em uma interface Material.
+[![Visual Studio Marketplace Version](https://vsmarketplacebadges.dev/version/fean-developer.docker-composer-studio.svg)](https://img.shields.io/visual-studio-marketplace/v/fean-developer.docker-composer-studio?style=flat-square&label=Visual%20Studio%20Marketplace)
+[![Release](https://img.shields.io/github/v/release/fean-developer/vscode-docker-compose-studio?style=flat-square&label=release)](https://flat.badgen.net/github/release/fean-developer/docker-composer-studio)
+[![License](https://img.shields.io/github/license/fean-developer/vscode-docker-compose-studio?style=flat-square)](LICENSE)
 
-## Funcionalidades
+Gerencie Docker Compose diretamente no VS Code: escolha arquivos compose, visualize services, edite YAML com seguranca, acompanhe status/logs e execute acoes de stack sem sair do editor.
+
+![Compose Manager](resources/screenshots/compose-studio.gif)
+
+---
+
+## Destaques
+
+- **Compose-first**: foco em arquivos `compose.yml`, `compose.yaml`, `docker-compose.yml` e `docker-compose.yaml`.
+- **Multi-compose**: auto-deteccao no workspace e selecao manual de arquivos YAML.
+- **Novo compose**: criacao guiada com service por `image` ou `build`, ports, volumes, networks, env, `command`, `depends_on` e healthcheck.
+- **Visao geral e Topologia**: cards visuais por service, cores por estado, conexoes com networks/volumes/env files e menu de botao direito para Start/Stop/Down/Restart por service.
+- **Services completos**: exibe build/Dockerfile, command multiline, healthcheck, env/env_file, depends_on, ports, volumes, networks e opcoes extras do YAML.
+- **Edicao protegida**: service/YAML bruto so pode ser alterado quando os containers relacionados nao estao em execucao.
+- **Registry privado**: Docker Hub, ACR, ECR ou registry custom com Docker CLI login, Basic auth ou Bearer token via SecretStorage.
+
+## Screenshots
+
+Adicione suas imagens em `resources/screenshots/` e substitua os blocos abaixo pelos links das imagens.
 
 ### Compose Manager
-- **Multi-compose** — Auto-detecção, seleção e administração de mais de um arquivo compose no workspace
-- **Novo compose** — Criação de um `docker-compose.yml` completo com service inicial, múltiplos ports, network e volume opcionais
-- **Diretório selecionável** — Criação no diretório atual do workspace por padrão (`.`) ou em uma pasta escolhida pelo seletor do VS Code
-- **Imagem por registry ou manual** — Busca de imagens no Docker Hub ou em registry custom compatível com `/v2/_catalog`, mantendo digitação manual de `image:tag`
-- **Overview** — Métricas do compose ativo, arquivo selecionado e services definidos
-- **Topology** — Organograma de dependências entre services, agrupado por nível de `depends_on`
-- **Services** — Cards expandíveis com detalhes e ações start/stop/restart/logs por serviço
-- **Variáveis** — Listagem de `environment` e `env_file` filtrada pelo service selecionado, com adição de variável no service ativo
-- **Resources** — Gerenciamento de top-level `networks` e `volumes` do YAML
-- **Volumes padrão** — Volumes declarados sem configuração aparecem como `configuracao padrao`, em vez de `null`
-- **YAML** — Visualização e edição do compose bruto com save-to-file
-- **Logs** — Streaming em tempo real com filtro e colorização por nível
-- **Builder** — Editor visual de services com formulário e CRUD
-- **Stack Actions** — Start, Stop, Down, Restart, Build
 
-### YAML Intelligence
-- Autocomplete context-aware para compose files
-- Validação em tempo real (sintaxe + semântica)
-- Diagnostics integrados ao editor
+![Compose Manager](resources/screenshots/compose-manager.png)
 
-### Configurações
+---
 
-| Setting | Default | Descrição |
-|---------|---------|-----------|
-| `dockerComposeStudio.composeCommand` | `docker compose` | Comando Docker Compose |
-| `dockerComposeStudio.pollingInterval` | `2000` | Intervalo de polling (ms) |
-| `dockerComposeStudio.logBufferSize` | `5000` | Buffer de logs por serviço |
-| `dockerComposeStudio.autoDetectFiles` | `true` | Auto-detectar compose files |
+### Topologia
 
-## Interface
+![Topologia](resources/screenshots/topology.png)
 
-A interface usa design dark-theme moderno com:
-- Sidebar focada em Compose Manager e Configurações
-- Ícone dedicado `docker-composer-studio-activity.svg` na Activity Bar com launcher para abrir o Compose Manager
-- Webview aberto como painel principal expandido, fechando sidebar/painel inferior e sem TreeView lateral de stacks
-- Cards com bordas coloridas por tipo
-- Tabelas e formulários interativos com ações inline
-- Cores e superfícies baseadas nas variáveis de tema do VS Code
+
+ É possivel Startar, Parar, Derrubar e Restartar um serviço especifico através do grafico de toplogia do yaml
+
+ 
+![Compose Studio topology](resources/screenshots/compose-studio-topology.gif)
+
+
+---
+
+### Services
+
+![Services](resources/screenshots/services.png)
+
+--- 
+
+### YAML e Configuracoes
+
+
+![YAML e Configuracoes](resources/screenshots/yaml-settings.png)
+
+## Estados dos Services
+
+| Estado | Cor |
+|--------|-----|
+| Running | Verde |
+| Stopped | Cinza claro |
+| Starting / Stopping / Restarting | Roxo |
+| Unhealthy | Laranja |
+| Exited | Vermelho |
 
 ## Requisitos
 
-- VS Code 1.85+
+- VS Code `1.85+`
 - Docker com Docker Compose v2 (`docker compose`)
 
-## Instalação
+## Instalacao Local
 
 ```bash
-git clone https://github.com/fean/vscode-docker-composer-studio.git
-cd vscode-docker-composer-studio
+git clone https://github.com/fean-developer/vscode-docker-compose-studio.git
+cd vscode-docker-compose-studio
 npm install
 cd webview-ui && npm install && npm run build && cd ..
 npm run build
-```
-
-Para instalar localmente:
-```bash
-npx @vscode/vsce package
-code --install-extension docker-compose-studio-0.2.0.vsix
+npm run package
+code --install-extension docker-compose-studio-0.2.26.vsix
 ```
 
 ## Desenvolvimento
 
 ```bash
-npm run watch        # Extension (watch mode)
-cd webview-ui && npm run dev  # Webview (dev server)
+npm run watch
+cd webview-ui && npm run dev
 ```
 
-Pressione `F5` para Extension Development Host.
+Depois pressione `F5` no VS Code para abrir o Extension Development Host.
 
-## Licença
+## Configuracoes
 
-MIT
+| Setting | Default | Descricao |
+|---------|---------|-----------|
+| `dockerComposeStudio.composeCommand` | `docker compose` | Comando usado para executar Compose |
+| `dockerComposeStudio.pollingInterval` | `2000` | Intervalo de atualizacao de status em ms |
+| `dockerComposeStudio.logBufferSize` | `5000` | Buffer de logs por service |
+| `dockerComposeStudio.autoDetectFiles` | `true` | Detecta compose files automaticamente |
+
+## Apoie
+
+Se este projeto ajuda seu fluxo de trabalho, voce pode apoiar com um cafe:
+
+<img src="resources/bmc_qr.png" width="120" alt="Buy me a Coffee QR Code" />
+
+## Licenca
+
+MIT. Veja [LICENSE](LICENSE).

@@ -4,8 +4,11 @@ node_modules/
 
 # Build outputs
 out/
-
+dist/
 # Act Runner — secrets locais
 .secrets
 .env.local
 .env.production
+docker-compose-studio-*.vsix
+*.vsix
+package-lock.json

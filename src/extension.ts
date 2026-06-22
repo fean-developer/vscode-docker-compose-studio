@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as https from 'https';
+import { spawn } from 'child_process';
+import { parseDocument } from 'yaml';
 import { DockerService } from './docker/dockerService';
 import { YamlService } from './yaml/yamlService';
 import { ComposeCompletionProvider } from './yaml/completionProvider';
@@ -24,6 +26,17 @@ interface ImageSearchResult {
   name: string;
   description?: string;
   source: string;
+}
+
+const REGISTRY_SECRET_KEY = 'dockerComposeStudio.registrySecret';
+
+interface RegistryAuthInput {
+  registryProvider?: string;
+  registryUrl?: string;
+  registryAuthType?: string;
+  registryUsername?: string;
+  registrySecret?: string;
+  registryLoginWithDocker?: boolean;
 }
 
 export async function activate(context: vscode.ExtensionContext) {
@@ -57,7 +70,7 @@ export async function activate(context: vscode.ExtensionContext) {
     const updated = getConfig();
     dockerService.setComposeCommand(updated.composeCommand);
     // Restart polling with new interval if active
-    const activeFile = fileDetector.getFiles()[0];
+    const activeFile = getActiveFile();
     if (activeFile) {
       statusProvider.startPolling(activeFile, updated.pollingInterval);
     }
@@ -77,9 +90,17 @@ export async function activate(context: vscode.ExtensionContext) {
   stackCommands.register(context);
 
   // --- Webview message handling ---
+  function getComposeFilesForWebview(): string[] {
+    const files = fileDetector.getFiles();
+    if (activeComposeFile && fs.existsSync(activeComposeFile)) {
+      return Array.from(new Set([...files, activeComposeFile])).sort();
+    }
+    return files;
+  }
+
   function getActiveFile(): string | undefined {
     const detected = fileDetector.getFiles();
-    if (activeComposeFile && detected.includes(activeComposeFile)) {
+    if (activeComposeFile && fs.existsSync(activeComposeFile)) {
       return activeComposeFile;
     }
     activeComposeFile = detected[0];
@@ -101,33 +122,39 @@ export async function activate(context: vscode.ExtensionContext) {
 
   function resolveComposeTarget(directory: string | undefined, fileName: string | undefined): string {
     const root = getWorkspaceRoot();
-    if (!root) {
-      throw new Error('Abra uma pasta no VS Code antes de criar um compose.');
-    }
     const safeFileName = (fileName || 'docker-compose.yml').trim();
     if (!safeFileName.endsWith('.yml') && !safeFileName.endsWith('.yaml')) {
       throw new Error('O arquivo compose precisa terminar com .yml ou .yaml.');
     }
-    const target = path.resolve(root, directory?.trim() || '.', safeFileName);
-    const relative = path.relative(root, target);
-    if (relative.startsWith('..') || path.isAbsolute(relative)) {
-      throw new Error('O compose precisa ser criado dentro do workspace atual.');
+    if (safeFileName !== path.basename(safeFileName)) {
+      throw new Error('Informe apenas o nome do arquivo compose, sem diretorios no campo de nome.');
     }
+    const selectedDirectory = (directory?.trim() || '.');
+    if (!root && !path.isAbsolute(selectedDirectory)) {
+      throw new Error('Abra uma pasta no VS Code ou selecione um diretorio absoluto antes de criar um compose.');
+    }
+    const targetDirectory = path.isAbsolute(selectedDirectory)
+      ? selectedDirectory
+      : path.resolve(root!, selectedDirectory);
+    const target = path.resolve(targetDirectory, safeFileName);
     return target;
   }
 
   function toWorkspaceRelative(directory: string): string {
     const root = getWorkspaceRoot();
     if (!root) {
-      return '.';
+      return directory;
     }
     const relative = path.relative(root, directory);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      return directory;
+    }
     return relative || '.';
   }
 
-  function requestJson(url: string): Promise<any> {
+  function requestJson(url: string, headers: Record<string, string> = {}): Promise<any> {
     return new Promise((resolve, reject) => {
-      https.get(url, { headers: { Accept: 'application/json', 'User-Agent': 'Docker-Compose-Studio' } }, (response) => {
+      https.get(url, { headers: { Accept: 'application/json', 'User-Agent': 'Docker-Compose-Studio', ...headers } }, (response) => {
         let data = '';
         response.on('data', (chunk) => { data += chunk; });
         response.on('end', () => {
@@ -157,8 +184,8 @@ export async function activate(context: vscode.ExtensionContext) {
   }
 
   async function searchRegistryCatalog(registryUrl: string, query: string): Promise<ImageSearchResult[]> {
-    const base = registryUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const result = await requestJson(`https://${base}/v2/_catalog?n=100`);
+    const base = normalizeRegistryHost(registryUrl);
+    const result = await requestJson(`https://${base}/v2/_catalog?n=100`, await getRegistryAuthHeaders());
     const repositories = (result.repositories ?? []) as string[];
     return repositories
       .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
@@ -166,14 +193,213 @@ export async function activate(context: vscode.ExtensionContext) {
       .map((name) => ({ name: `${base}/${name}:latest`, description: 'Registry catalog result', source: base }));
   }
 
+  function normalizeRegistryHost(registryUrl: string): string {
+    return registryUrl.replace(/^https?:\/\//, '').replace(/\/$/, '').trim();
+  }
+
+  async function getRegistryAuthHeaders(): Promise<Record<string, string>> {
+    const cfg = getConfig();
+    const secret = await context.secrets.get(REGISTRY_SECRET_KEY);
+    return getRegistryAuthHeadersFor({ ...cfg, registrySecret: secret });
+  }
+
+  function getRegistryAuthHeadersFor(input: RegistryAuthInput): Record<string, string> {
+    const secret = input.registrySecret;
+    if (!secret) {
+      return {};
+    }
+    if (input.registryAuthType === 'basic' && input.registryUsername) {
+      return { Authorization: `Basic ${Buffer.from(`${input.registryUsername}:${secret}`).toString('base64')}` };
+    }
+    if (input.registryAuthType === 'bearer') {
+      return { Authorization: `Bearer ${secret}` };
+    }
+    return {};
+  }
+
+  async function dockerLogin(registryUrl: string, input?: RegistryAuthInput): Promise<void> {
+    const cfg = { ...getConfig(), ...(input ?? {}) };
+    const secret = input?.registrySecret || await context.secrets.get(REGISTRY_SECRET_KEY);
+    if (!cfg.registryLoginWithDocker || !secret || cfg.registryAuthType === 'bearer') {
+      return;
+    }
+    const username = cfg.registryUsername || (cfg.registryProvider === 'ecr' ? 'AWS' : '');
+    if (!username) {
+      throw new Error('Informe o usuário do registry para executar docker login.');
+    }
+    const host = normalizeRegistryHost(registryUrl || cfg.registryUrl || (cfg.registryProvider === 'dockerhub' ? 'index.docker.io' : ''));
+    await new Promise<void>((resolve, reject) => {
+      const args = ['login'];
+      if (host) {
+        args.push(host);
+      }
+      args.push('--username', username, '--password-stdin');
+      const child = spawn('docker', args, { shell: false });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => { stderr += String(chunk); });
+      child.on('error', reject);
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        reject(new Error(stderr.trim() || `docker login exited with code ${code}`));
+      });
+      child.stdin.end(secret);
+    });
+  }
+
+  async function dockerLogout(registryUrl: string, input?: RegistryAuthInput): Promise<void> {
+    const cfg = { ...getConfig(), ...(input ?? {}) };
+    const host = normalizeRegistryHost(registryUrl || cfg.registryUrl || (cfg.registryProvider === 'dockerhub' ? 'index.docker.io' : ''));
+    await new Promise<void>((resolve, reject) => {
+      const args = ['logout'];
+      if (host) {
+        args.push(host);
+      }
+      const child = spawn('docker', args, { shell: false });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => { stderr += String(chunk); });
+      child.on('error', reject);
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        reject(new Error(stderr.trim() || `docker logout exited with code ${code}`));
+      });
+    });
+  }
+
+  async function getSettingsPayload() {
+    const cfg = getConfig();
+    return {
+      ...cfg,
+      hasRegistrySecret: Boolean(await context.secrets.get(REGISTRY_SECRET_KEY)),
+    };
+  }
+
+  async function sendSettingsUpdate() {
+    webviewProvider.postMessage({ command: TO_WEBVIEW.SETTINGS_UPDATE, payload: await getSettingsPayload() });
+  }
+
+  async function testRegistryConnection(input: RegistryAuthInput) {
+    const cfg = { ...getConfig(), ...input };
+    const secret = input.registrySecret || await context.secrets.get(REGISTRY_SECRET_KEY) || '';
+    if (cfg.registryLoginWithDocker && cfg.registryAuthType !== 'bearer') {
+      await dockerLogin(String(cfg.registryUrl || ''), { ...cfg, registrySecret: secret });
+      return { ok: true, message: 'Docker login executado com sucesso.' };
+    }
+    if (cfg.registryProvider === 'dockerhub' && !cfg.registryUrl) {
+      await searchDockerHub('hello-world');
+      return { ok: true, message: 'Docker Hub respondeu com sucesso.' };
+    }
+    const host = normalizeRegistryHost(String(cfg.registryUrl || ''));
+    if (!host) {
+      throw new Error('Informe a Registry URL para testar essa conexão.');
+    }
+    await requestJson(`https://${host}/v2/_catalog?n=1`, getRegistryAuthHeadersFor({ ...cfg, registrySecret: secret }));
+    return { ok: true, message: `Registry ${host} respondeu com sucesso.` };
+  }
+
   async function refreshComposeFiles(selectedFile?: string) {
     const files = await fileDetector.scan();
     if (selectedFile) {
       activeComposeFile = selectedFile;
-    } else if (!activeComposeFile || !files.includes(activeComposeFile)) {
+    } else if (!activeComposeFile || !fs.existsSync(activeComposeFile)) {
       activeComposeFile = files[0];
     }
-    webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: files });
+    webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: getComposeFilesForWebview() });
+  }
+
+  function parseKeyValueLines(text: unknown): Record<string, string> | undefined {
+    const entries = String(text || '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const separator = line.indexOf('=');
+        return separator === -1
+          ? [line, ''] as const
+          : [line.slice(0, separator).trim(), line.slice(separator + 1).trim()] as const;
+      })
+      .filter(([key]) => key);
+    return entries.length ? Object.fromEntries(entries) : undefined;
+  }
+
+  function parseListLines(text: unknown): string[] {
+    return String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  }
+
+  function parseDependsOn(text: unknown): string[] | Record<string, { condition?: string }> | undefined {
+    const lines = parseListLines(text);
+    if (!lines.length) {
+      return undefined;
+    }
+    if (!lines.some((line) => line.includes(':'))) {
+      return lines;
+    }
+    return Object.fromEntries(lines.map((line) => {
+      const [service, condition] = line.split(':').map((part) => part.trim());
+      return [service, condition ? { condition } : {}];
+    }).filter(([service]) => service));
+  }
+
+  function namedVolumeFromMount(mount: string): string | undefined {
+    const [source] = mount.split(':');
+    if (!source || source.startsWith('.') || source.startsWith('/') || source.startsWith('~')) {
+      return undefined;
+    }
+    return source;
+  }
+
+  function parseServiceDefinitionYaml(serviceName: string, yamlText: unknown): Record<string, unknown> {
+    const raw = String(yamlText || '').trim();
+    if (!raw) {
+      throw new Error('Informe o YAML do service antes de salvar.');
+    }
+    const doc = parseDocument(raw);
+    if (doc.errors.length > 0) {
+      throw new Error(doc.errors[0].message);
+    }
+    const parsed = doc.toJSON();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('O YAML do service precisa ser um objeto.');
+    }
+    const record = parsed as Record<string, unknown>;
+    const services = record.services;
+    if (services && typeof services === 'object' && !Array.isArray(services)) {
+      const serviceDefinition = (services as Record<string, unknown>)[serviceName];
+      if (serviceDefinition && typeof serviceDefinition === 'object' && !Array.isArray(serviceDefinition)) {
+        return serviceDefinition as Record<string, unknown>;
+      }
+    }
+    const namedDefinition = record[serviceName];
+    if (namedDefinition && typeof namedDefinition === 'object' && !Array.isArray(namedDefinition) && Object.keys(record).length === 1) {
+      return namedDefinition as Record<string, unknown>;
+    }
+    return record;
+  }
+
+  function assertServiceStopped(serviceName: string) {
+    const activeStatuses = new Set(['running', 'unhealthy', 'starting', 'stopping', 'restarting']);
+    const activeContainer = statusProvider.getContainers().find((container) => (
+      container.service === serviceName && activeStatuses.has(container.status)
+    ));
+    if (activeContainer) {
+      throw new Error(`Pare o service "${serviceName}" antes de alterar o YAML dele.`);
+    }
+  }
+
+  function assertNoActiveServices() {
+    const activeStatuses = new Set(['running', 'unhealthy', 'starting', 'stopping', 'restarting']);
+    const activeServices = statusProvider.getContainers()
+      .filter((container) => activeStatuses.has(container.status))
+      .map((container) => container.service)
+      .filter(Boolean);
+    if (activeServices.length > 0) {
+      throw new Error(`Pare todos os services antes de alterar o YAML bruto. Services ativos: ${Array.from(new Set(activeServices)).join(', ')}.`);
+    }
   }
 
   function sendComposeUpdate() {
@@ -329,6 +555,10 @@ export async function activate(context: vscode.ExtensionContext) {
         }
 
         // --- Settings ---
+        case FROM_WEBVIEW.SETTINGS_GET: {
+          await sendSettingsUpdate();
+          break;
+        }
         case FROM_WEBVIEW.SETTINGS_SAVE: {
           const settings = vscode.workspace.getConfiguration('dockerComposeStudio');
           if (payload.composeCommand) {
@@ -343,7 +573,56 @@ export async function activate(context: vscode.ExtensionContext) {
           if (payload.autoDetectFiles !== undefined) {
             await settings.update('autoDetectFiles', payload.autoDetectFiles, vscode.ConfigurationTarget.Workspace);
           }
+          if (payload.registryProvider !== undefined) {
+            await settings.update('registryProvider', payload.registryProvider, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.registryUrl !== undefined) {
+            await settings.update('registryUrl', payload.registryUrl, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.registryAuthType !== undefined) {
+            await settings.update('registryAuthType', payload.registryAuthType, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.registryUsername !== undefined) {
+            await settings.update('registryUsername', payload.registryUsername, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.registryLoginWithDocker !== undefined) {
+            await settings.update('registryLoginWithDocker', payload.registryLoginWithDocker, vscode.ConfigurationTarget.Workspace);
+          }
+          if (payload.registrySecret) {
+            await context.secrets.store(REGISTRY_SECRET_KEY, String(payload.registrySecret));
+          }
+          if (payload.registryLoginWithDocker && payload.registryAuthType !== 'bearer') {
+            await dockerLogin(String(payload.registryUrl || ''), payload);
+          }
+          await sendSettingsUpdate();
           vscode.window.showInformationMessage('Docker Composer Studio settings saved.');
+          break;
+        }
+        case FROM_WEBVIEW.SETTINGS_TEST: {
+          try {
+            const result = await testRegistryConnection(payload ?? {});
+            webviewProvider.postMessage({ command: TO_WEBVIEW.SETTINGS_TEST_RESULT, payload: result });
+            vscode.window.showInformationMessage(result.message);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            webviewProvider.postMessage({ command: TO_WEBVIEW.SETTINGS_TEST_RESULT, payload: { ok: false, message } });
+            vscode.window.showErrorMessage(`Registry test failed: ${message}`);
+          }
+          break;
+        }
+        case FROM_WEBVIEW.SETTINGS_DISCONNECT: {
+          await context.secrets.delete(REGISTRY_SECRET_KEY);
+          if (payload?.registryLoginWithDocker) {
+            try {
+              await dockerLogout(String(payload.registryUrl || ''), payload);
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              vscode.window.showWarningMessage(`Registry secret removed, but docker logout failed: ${message}`);
+            }
+          }
+          await sendSettingsUpdate();
+          webviewProvider.postMessage({ command: TO_WEBVIEW.SETTINGS_TEST_RESULT, payload: { ok: true, message: 'Autenticação removida. Buscas em imagens privadas podem parar de funcionar.' } });
+          vscode.window.showInformationMessage('Registry authentication removed.');
           break;
         }
 
@@ -351,7 +630,7 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.COMPOSE_FILES_LIST: {
           webviewProvider.postMessage({
             command: TO_WEBVIEW.COMPOSE_FILES_UPDATE,
-            payload: fileDetector.getFiles(),
+            payload: getComposeFilesForWebview(),
           });
           break;
         }
@@ -360,6 +639,23 @@ export async function activate(context: vscode.ExtensionContext) {
           if (selectedFile) {
             activeComposeFile = selectedFile;
             statusProvider.startPolling(selectedFile, getConfig().pollingInterval);
+            sendComposeUpdate();
+          }
+          break;
+        }
+        case FROM_WEBVIEW.COMPOSE_FILE_PICK: {
+          const selected = await vscode.window.showOpenDialog({
+            canSelectFiles: true,
+            canSelectFolders: false,
+            canSelectMany: false,
+            filters: { 'Compose YAML': ['yml', 'yaml'] },
+            openLabel: 'Selecionar compose YAML',
+          });
+          if (selected?.[0]) {
+            activeComposeFile = selected[0].fsPath;
+            const files = fileDetector.addFile(activeComposeFile);
+            webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: files });
+            statusProvider.startPolling(activeComposeFile, getConfig().pollingInterval);
             sendComposeUpdate();
           }
           break;
@@ -377,6 +673,7 @@ export async function activate(context: vscode.ExtensionContext) {
             webviewProvider.postMessage({
               command: TO_WEBVIEW.COMPOSE_DIRECTORY_SELECTED,
               payload: { directory: toWorkspaceRelative(selected[0].fsPath) },
+              requestId: msg.requestId,
             });
           }
           break;
@@ -387,9 +684,11 @@ export async function activate(context: vscode.ExtensionContext) {
             webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_IMAGE_RESULTS, payload: { results: [] } });
             break;
           }
-          const registryType = payload.registryType || 'dockerhub';
-          const results = registryType === 'custom' && payload.registryUrl
-            ? await searchRegistryCatalog(String(payload.registryUrl), query)
+          const cfg = getConfig();
+          const registryType = payload.registryType || cfg.registryProvider || 'dockerhub';
+          const registryUrl = String(payload.registryUrl || cfg.registryUrl || '');
+          const results = registryType !== 'dockerhub' && registryUrl
+            ? await searchRegistryCatalog(registryUrl, query)
             : await searchDockerHub(query);
           webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_IMAGE_RESULTS, payload: { results } });
           break;
@@ -399,12 +698,14 @@ export async function activate(context: vscode.ExtensionContext) {
           if (fs.existsSync(target)) {
             throw new Error(`Arquivo ja existe: ${target}`);
           }
+          fs.mkdirSync(path.dirname(target), { recursive: true });
           const serviceName = (payload.serviceName || 'app').trim();
           const includeService = Boolean(payload.includeSampleService);
           const includeNetwork = Boolean(payload.includeNetwork);
           const includeVolume = Boolean(payload.includeVolume);
           const networkName = (payload.networkName || 'app-net').trim();
           const volumeName = (payload.volumeName || 'app-data').trim();
+          const serviceSource = payload.serviceSource === 'build' ? 'build' : 'image';
           const ports = Array.isArray(payload.ports)
             ? payload.ports.map((port: unknown) => String(port).trim()).filter(Boolean)
             : (() => {
@@ -412,19 +713,51 @@ export async function activate(context: vscode.ExtensionContext) {
               const hostPort = String(payload.hostPort || '').trim();
               return hostPort && containerPort ? [`${hostPort}:${containerPort}`] : [];
             })();
+          const extraVolumes = parseListLines(payload.volumesText);
+          const allServiceVolumes = [
+            ...extraVolumes,
+            ...(includeVolume ? [`${volumeName}:/data`] : []),
+          ];
+          const environment = parseKeyValueLines(payload.environmentText);
+          const dependsOn = parseDependsOn(payload.dependsText);
+          const healthcheck = payload.healthcheck ? {
+            test: ['CMD-SHELL', String(payload.healthcheck.test || '').trim()],
+            ...(String(payload.healthcheck.interval || '').trim() ? { interval: String(payload.healthcheck.interval).trim() } : {}),
+            ...(String(payload.healthcheck.timeout || '').trim() ? { timeout: String(payload.healthcheck.timeout).trim() } : {}),
+            ...(String(payload.healthcheck.retries || '').trim() ? { retries: Number(payload.healthcheck.retries) } : {}),
+            ...(String(payload.healthcheck.startPeriod || '').trim() ? { start_period: String(payload.healthcheck.startPeriod).trim() } : {}),
+          } : undefined;
+          const serviceDefinition: Record<string, unknown> = includeService ? {
+            ...(serviceSource === 'build'
+              ? {
+                build: {
+                  context: String(payload.buildContext || '.').trim() || '.',
+                  dockerfile: String(payload.buildDockerfile || 'Dockerfile').trim() || 'Dockerfile',
+                },
+                ...(String(payload.image || '').trim() ? { image: String(payload.image).trim() } : {}),
+              }
+              : { image: String(payload.image || 'nginx:alpine').trim() || 'nginx:alpine' }),
+            ...(String(payload.containerName || '').trim() ? { container_name: String(payload.containerName).trim() } : {}),
+            ...(ports.length > 0 ? { ports } : {}),
+            ...(environment ? { environment } : {}),
+            ...(allServiceVolumes.length > 0 ? { volumes: allServiceVolumes } : {}),
+            ...(includeNetwork ? { networks: [networkName] } : {}),
+            ...(dependsOn ? { depends_on: dependsOn } : {}),
+            ...(String(payload.commandText || '').trim() ? { command: String(payload.commandText).trim() } : {}),
+            ...(String(payload.restartPolicy || '').trim() ? { restart: String(payload.restartPolicy).trim() } : {}),
+            ...(healthcheck ? { healthcheck } : {}),
+          } : {};
+          const topLevelVolumeNames = Array.from(new Set([
+            ...extraVolumes.map(namedVolumeFromMount).filter((name): name is string => Boolean(name)),
+            ...(includeVolume ? [volumeName] : []),
+          ]));
           const document: ReturnType<typeof yamlService.parse> = {
             services: includeService ? {
-              [serviceName]: {
-                image: (payload.image || 'nginx:alpine').trim(),
-                ...(ports.length > 0 ? { ports } : {}),
-                ...(includeNetwork ? { networks: [networkName] } : {}),
-                ...(includeVolume ? { volumes: [`${volumeName}:/data`] } : {}),
-              },
+              [serviceName]: serviceDefinition,
             } : {},
             ...(includeNetwork ? { networks: { [networkName]: { driver: 'bridge' } } } : {}),
-            ...(includeVolume ? { volumes: { [volumeName]: { driver: 'local' } } } : {}),
+            ...(topLevelVolumeNames.length ? { volumes: Object.fromEntries(topLevelVolumeNames.map((name) => [name, {}])) } : {}),
           };
-          fs.mkdirSync(path.dirname(target), { recursive: true });
           writeComposeDocument(target, document);
           await refreshComposeFiles(target);
           statusProvider.startPolling(target, getConfig().pollingInterval);
@@ -451,7 +784,11 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.STACK_DOWN: {
           if (!file) { break; }
           webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_START, payload: 'down' });
-          await dockerService.composeDown(file, payload);
+          if (Array.isArray(payload?.services) && payload.services.length > 0) {
+            await dockerService.composeRemove(file, payload.services);
+          } else {
+            await dockerService.composeDown(file, payload);
+          }
           webviewProvider.postMessage({ command: TO_WEBVIEW.OPERATION_END, payload: 'down' });
           break;
         }
@@ -511,10 +848,19 @@ export async function activate(context: vscode.ExtensionContext) {
         }
         case FROM_WEBVIEW.SERVICE_UPDATE: {
           if (!file) { break; }
-          const { name, changes } = payload;
-          if (name && changes) {
+          const { name, changes, definitionYaml } = payload;
+          if (name && (changes || definitionYaml)) {
+            assertServiceStopped(name);
             const { document } = readComposeDocument(file);
-            const updated = yamlService.updateService(document, name, changes);
+            const updated = definitionYaml
+              ? {
+                ...document,
+                services: {
+                  ...document.services,
+                  [name]: parseServiceDefinitionYaml(name, definitionYaml),
+                },
+              }
+              : yamlService.updateService(document, name, changes);
             writeComposeDocument(file, updated);
             sendComposeUpdate();
           }
@@ -524,6 +870,7 @@ export async function activate(context: vscode.ExtensionContext) {
           if (!file) { break; }
           const { name } = payload;
           if (name) {
+            assertServiceStopped(name);
             const { document } = readComposeDocument(file);
             const updated = yamlService.removeService(document, name);
             writeComposeDocument(file, updated);
@@ -534,6 +881,7 @@ export async function activate(context: vscode.ExtensionContext) {
         case FROM_WEBVIEW.COMPOSE_RAW_SAVE: {
           if (!file) { break; }
           if (typeof payload.rawYaml === 'string') {
+            assertNoActiveServices();
             yamlService.validate(payload.rawYaml);
             fs.writeFileSync(file, payload.rawYaml, 'utf-8');
             sendComposeUpdate();
@@ -654,7 +1002,8 @@ export async function activate(context: vscode.ExtensionContext) {
         webviewProvider.postMessage({ command: TO_WEBVIEW.IMAGES_UPDATE, payload: imgs });
         webviewProvider.postMessage({ command: TO_WEBVIEW.NETWORKS_UPDATE, payload: nets });
         webviewProvider.postMessage({ command: TO_WEBVIEW.VOLUMES_UPDATE, payload: vols });
-        webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: fileDetector.getFiles() });
+        webviewProvider.postMessage({ command: TO_WEBVIEW.COMPOSE_FILES_UPDATE, payload: getComposeFilesForWebview() });
+        await sendSettingsUpdate();
       } catch {
         // ignore init errors
       }

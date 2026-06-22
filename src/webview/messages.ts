@@ -42,10 +42,14 @@ export const FROM_WEBVIEW = {
   NETWORK_REMOVE: 'network:remove',
   VOLUMES_LIST: 'volumes:list',
   VOLUME_REMOVE: 'volume:remove',
+  SETTINGS_GET: 'settings:get',
   SETTINGS_SAVE: 'settings:save',
+  SETTINGS_TEST: 'settings:test',
+  SETTINGS_DISCONNECT: 'settings:disconnect',
   // Compose files
   COMPOSE_FILES_LIST: 'compose:files:list',
   COMPOSE_FILE_SELECT: 'compose:file:select',
+  COMPOSE_FILE_PICK: 'compose:file:pick',
 } as const;
 
 /** Message commands from Extension Host → Webview */
@@ -65,6 +69,8 @@ export const TO_WEBVIEW = {
   IMAGES_UPDATE: 'images:update',
   NETWORKS_UPDATE: 'networks:update',
   VOLUMES_UPDATE: 'volumes:update',
+  SETTINGS_UPDATE: 'settings:update',
+  SETTINGS_TEST_RESULT: 'settings:test:result',
   // Compose files
   COMPOSE_FILES_UPDATE: 'compose:files:update',
   COMPOSE_DIRECTORY_SELECTED: 'compose:directory:selected',

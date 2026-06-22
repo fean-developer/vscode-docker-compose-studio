@@ -70,7 +70,7 @@ export interface ContainerInfo {
   exitCode?: number;
 }
 
-export type ContainerStatus = 'running' | 'stopped' | 'unhealthy' | 'restarting' | 'exited';
+export type ContainerStatus = 'running' | 'stopped' | 'unhealthy' | 'starting' | 'stopping' | 'restarting' | 'exited';
 
 export interface CommandResult {
   success: boolean;

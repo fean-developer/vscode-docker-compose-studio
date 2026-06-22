@@ -163,7 +163,9 @@ function StatusDot({ state, label }: { state: string; label: string }) {
     stopped: 'bg-text-muted',
     exited: 'bg-accent-red',
     unhealthy: 'bg-accent-orange',
-    restarting: 'bg-accent-blue',
+    starting: 'bg-accent-purple',
+    stopping: 'bg-accent-purple',
+    restarting: 'bg-accent-purple',
   };
   const dotColor = colors[state] || 'bg-text-muted';
   const truncated = label.length > 20 ? label.substring(0, 20) + '...' : label;
