@@ -99,11 +99,6 @@ Depois pressione `F5` no VS Code para abrir o Extension Development Host.
 | `dockerComposeStudio.logBufferSize` | `5000` | Buffer de logs por service |
 | `dockerComposeStudio.autoDetectFiles` | `true` | Detecta compose files automaticamente |
 
-## Apoie
-
-Se este projeto ajuda seu fluxo de trabalho, voce pode apoiar com um cafe:
-
-<img src="resources/bmc_qr.png" width="120" alt="Buy me a Coffee QR Code" />
 
 ## Licenca
 
